@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>奇萊東稜 五日縱走</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Cinzel:wght@400;600&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{
+  --night:#0b0f14;--card-bg:rgba(16,22,30,0.97);
+  --ice:#6eb8d4;--glacier:#a8dde9;--snow:#e8f4f8;--mist:#c4d8e2;--rock:#7a8fa0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--night);color:var(--mist);font-family:'Noto Sans SC','PingFang TC','Microsoft JhengHei',sans-serif;font-weight:300;line-height:1.7;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 10%,rgba(110,184,212,.06) 0%,transparent 50%),radial-gradient(ellipse at 80% 5%,rgba(58,140,110,.04) 0%,transparent 40%),radial-gradient(ellipse at 50% 100%,rgba(30,50,70,.8) 0%,transparent 60%);pointer-events:none;z-index:0}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.stars::before,.stars::after{content:'';position:absolute;width:2px;height:2px;background:white;border-radius:50%;box-shadow:120px 80px rgba(255,255,255,.6),340px 40px rgba(255,255,255,.4),580px 120px rgba(255,255,255,.7),890px 60px rgba(255,255,255,.3),1100px 90px rgba(255,255,255,.5),220px 200px rgba(255,255,255,.3),700px 170px rgba(255,255,255,.4),950px 140px rgba(255,255,255,.5),1500px 180px rgba(255,255,255,.3)}
+.stars::after{width:1px;height:1px;box-shadow:180px 50px rgba(255,255,255,.5),420px 100px rgba(255,255,255,.3),660px 35px rgba(255,255,255,.6),980px 80px rgba(255,255,255,.4),80px 160px rgba(255,255,255,.3),550px 190px rgba(255,255,255,.4)}
+main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 24px 80px}
+header{text-align:center;padding:80px 0 60px;animation:fadeDown 1s ease both}
+.route-label{font-family:'Cinzel',serif;font-size:11px;letter-spacing:4px;color:var(--ice);text-transform:uppercase;margin-bottom:20px}
+h1{font-family:'Noto Serif SC','Songti TC',SimSun,serif;font-size:clamp(2.4rem,6vw,4rem);font-weight:700;color:var(--snow);line-height:1.2;letter-spacing:.05em;margin-bottom:12px}
+.subtitle{font-size:14px;color:var(--rock);letter-spacing:2px}
+.stats-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:48px 0 16px;animation:fadeUp 1s ease .2s both}
+.stat{background:var(--card-bg);border:1px solid rgba(110,184,212,.12);border-radius:12px;padding:20px 16px;text-align:center}
+.stat-num{font-family:'Cinzel',serif;font-size:1.6rem;color:var(--ice);display:block;line-height:1}
+.stat-unit{font-size:11px;color:var(--rock);margin-left:2px}
+.stat-label{font-size:11px;color:var(--rock);margin-top:6px;letter-spacing:1px}
+.data-note{font-size:11px;color:rgba(122,143,160,.6);text-align:center;margin-bottom:52px;letter-spacing:.5px}
+.overview-section{background:var(--card-bg);border:1px solid rgba(110,184,212,.1);border-radius:16px;padding:28px 28px 20px;margin-bottom:52px;animation:fadeUp 1s ease .3s both}
+.section-title{font-family:'Noto Serif SC',serif;font-size:13px;color:var(--rock);letter-spacing:2px;margin-bottom:20px}
+.map-section{margin-bottom:52px;animation:fadeUp 1s ease .35s both}
+/* leaflet dark overrides */
+.leaflet-container{background:#0d1520 !important;font-family:'Noto Sans SC',sans-serif}
+.leaflet-popup-content-wrapper{background:rgba(16,22,30,.97);border:1px solid rgba(110,184,212,.2);border-radius:10px;color:var(--mist)}
+.leaflet-popup-tip{background:rgba(16,22,30,.97)}
+.leaflet-popup-content{margin:10px 14px;font-size:12px;line-height:1.7}
+.leaflet-popup-content b{color:var(--glacier);font-weight:500}
+.leaflet-control-zoom a{background:rgba(16,22,30,.9) !important;color:var(--glacier) !important;border-color:rgba(110,184,212,.2) !important}
+.leaflet-control-zoom a:hover{background:rgba(30,45,65,.9) !important}
+.leaflet-control-attribution{background:rgba(10,15,20,.7) !important;color:rgba(122,143,160,.5) !important;font-size:9px}
+.leaflet-control-attribution a{color:rgba(110,184,212,.5) !important}
+/* day cards */
+.day-block{background:var(--card-bg);border-radius:20px;overflow:hidden;margin-bottom:20px;border:1px solid transparent;animation:fadeUp .8s ease both}
+.day-block.d0{border-color:rgba(155,143,196,.2);animation-delay:.05s}
+.day-block.d1{border-color:rgba(110,184,212,.2);animation-delay:.1s}
+.day-block.d2{border-color:rgba(58,140,110,.2);animation-delay:.15s}
+.day-block.d3{border-color:rgba(226,160,48,.2);animation-delay:.2s}
+.day-block.d4{border-color:rgba(196,90,58,.2);animation-delay:.25s}
+.day-header{padding:24px 28px 20px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.05)}
+.day-badge{font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;padding:4px 12px;border-radius:20px;font-weight:600;white-space:nowrap}
+.d0 .day-badge{background:rgba(155,143,196,.15);color:#b8aedc;border:1px solid rgba(155,143,196,.3)}
+.d1 .day-badge{background:rgba(110,184,212,.15);color:var(--ice);border:1px solid rgba(110,184,212,.3)}
+.d2 .day-badge{background:rgba(58,140,110,.15);color:#5cc49a;border:1px solid rgba(58,140,110,.3)}
+.d3 .day-badge{background:rgba(226,160,48,.15);color:#e2c87a;border:1px solid rgba(226,160,48,.3)}
+.d4 .day-badge{background:rgba(196,90,58,.15);color:#e07050;border:1px solid rgba(196,90,58,.3)}
+.day-route{font-family:'Noto Serif SC',serif;font-size:1.05rem;color:var(--snow);font-weight:600;flex:1}
+.day-km{font-family:'Cinzel',serif;font-size:.85rem;color:var(--rock)}
+.day-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.panel{padding:22px 24px}
+.panel+.panel{border-left:1px solid rgba(255,255,255,.05)}
+.panel-title{font-size:10px;letter-spacing:2px;color:var(--rock);margin-bottom:14px;text-transform:uppercase}
+.elev-nums{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.elev-item label{font-size:10px;color:var(--rock);display:block;letter-spacing:1px}
+.elev-item span{font-family:'Cinzel',serif;font-size:1.05rem;color:var(--glacier)}
+.elev-item span small{font-size:10px;color:var(--rock)}
+.mini-svg{width:100%}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tag{font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.1);color:var(--rock);letter-spacing:.5px}
+.info-text{font-size:12px;color:var(--mist);line-height:1.8;margin-bottom:12px}
+.time-row{font-size:11px;color:var(--rock)}
+.time-row strong{color:var(--glacier)}
+.map-panel-mini{height:200px;border-radius:8px;overflow:hidden;border:1px solid rgba(110,184,212,.1)}
+.connector{text-align:center;padding:8px 0;color:rgba(110,184,212,.2);font-size:20px;line-height:1}
+.camp-list{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:36px 0 0;animation:fadeUp .8s ease .3s both}
+.camp-item{background:rgba(16,22,30,.8);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px 16px;font-size:11px}
+.camp-night{color:var(--rock);letter-spacing:1px;margin-bottom:4px}
+.camp-name{color:var(--glacier);font-size:12px;font-family:'Noto Serif SC',serif}
+.camp-ele{color:var(--rock);font-size:10px;margin-top:3px}
+/* tile toggle */
+.tile-toggle{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tile-btn{font-family:'Cinzel',serif;font-size:10px;letter-spacing:1px;padding:5px 14px;border-radius:20px;border:1px solid rgba(110,184,212,.3);background:transparent;color:var(--rock);cursor:pointer;transition:all .2s}
+.tile-btn.active{background:rgba(110,184,212,.15);color:var(--ice);border-color:rgba(110,184,212,.5)}
+.tile-btn:hover{background:rgba(110,184,212,.1);color:var(--glacier)}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:768px){.stats-row{grid-template-columns:repeat(3,1fr)}.day-body{grid-template-columns:1fr}.panel+.panel{border-left:none;border-top:1px solid rgba(255,255,255,.05)}.camp-list{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:480px){.stats-row{grid-template-columns:repeat(2,1fr)}.camp-list{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<main>
+
+<header>
+  <div class="route-label">QILAI EAST RIDGE · TAIWAN · 3000M+ · 5 DAYS</div>
+  <h1>奇萊東稜</h1>
+  <div class="subtitle">松雪樓 → 岳王亭 · 五日縱走</div>
+</header>
+
+<div class="stats-row">
+  <div class="stat"><span class="stat-num">66.4<span class="stat-unit">km</span></span><div class="stat-label">總里程</div></div>
+  <div class="stat"><span class="stat-num">5<span class="stat-unit">日</span></span><div class="stat-label">天數（第零天起）</div></div>
+  <div class="stat"><span class="stat-num">3,602<span class="stat-unit">m</span></span><div class="stat-label">最高點（北峰）</div></div>
+  <div class="stat"><span class="stat-num">8,839<span class="stat-unit">m</span></span><div class="stat-label">總爬升</div></div>
+  <div class="stat"><span class="stat-num">11,571<span class="stat-unit">m</span></span><div class="stat-label">總下降</div></div>
+  <div class="stat" style="padding:16px 12px"><div class="stat-label" style="margin-bottom:10px;font-size:10px;letter-spacing:2px">五座百岳</div><div style="font-size:11px;color:#a8dde9;line-height:2;letter-spacing:.5px">奇萊北峰<br>盤石山<br>太魯閣大山<br>立霧主山<br>帕托魯山</div></div>
+</div>
+<div class="data-note">★ 高程數據由 GPS 軌跡解析（Garmin MapSource），里程為沿途軌跡實測</div>
+
+<!-- OVERVIEW ELEVATION SVG -->
+<div class="overview-section">
+  <div class="section-title">▸ 五日全程海拔剖面</div>
+  <svg viewBox="0 -28 650 148" width="100%" style="display:block">
+    <defs>
+      <linearGradient id="ov-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#6eb8d4" stop-opacity=".45"/>
+        <stop offset="100%" stop-color="#6eb8d4" stop-opacity=".03"/>
+      </linearGradient>
+    </defs>
+    <path d="M0.0,20.4 L0.7,20.7 L1.4,20.9 L2.1,21.1 L2.8,21.3 L3.5,21.6 L4.2,21.6 L4.9,21.5 L5.6,21.6 L6.3,21.8 L7.0,21.9 L7.7,22.0 L8.4,22.1 L9.1,22.3 L9.8,22.3 L10.5,22.4 L11.2,23.0 L11.9,23.1 L12.6,23.0 L13.3,23.0 L14.0,22.9 L14.7,22.7 L15.4,22.3 L16.1,21.7 L16.8,21.1 L17.5,20.5 L18.2,20.2 L18.9,20.3 L19.6,20.1 L20.3,20.7 L21.0,21.1 L21.7,21.6 L22.4,22.0 L23.1,22.5 L23.8,22.5 L24.5,22.5 L25.2,22.7 L25.9,23.0 L26.6,23.1 L27.3,23.3 L28.0,23.7 L28.7,24.1 L29.4,24.2 L30.1,24.4 L30.8,24.8 L31.5,25.2 L32.2,25.5 L32.9,25.9 L33.6,26.3 L34.3,26.8 L35.0,27.1 L35.7,27.2 L36.4,27.8 L37.1,27.9 L37.8,28.3 L38.5,28.7 L39.2,29.2 L39.9,29.4 L40.6,30.2 L41.3,30.7 L42.0,31.0 L43.7,30.5 L45.4,29.6 L47.1,28.5 L48.8,27.1 L50.6,26.8 L52.3,26.8 L54.0,26.8 L55.7,26.9 L57.4,26.7 L59.1,26.2 L60.9,25.2 L62.6,24.5 L64.3,23.2 L66.0,21.7 L67.7,20.2 L69.4,18.6 L71.2,15.8 L72.9,13.7 L74.6,12.3 L76.3,12.1 L78.0,12.0 L79.7,12.4 L81.4,11.5 L83.2,10.7 L84.9,9.3 L86.6,8.0 L88.3,9.0 L90.0,10.1 L91.7,12.2 L93.5,12.8 L95.2,13.3 L96.9,13.0 L98.6,13.1 L100.3,14.8 L102.0,15.2 L103.8,15.8 L105.5,16.5 L107.2,18.0 L108.9,18.0 L110.6,17.5 L112.3,16.5 L114.0,15.6 L115.8,15.1 L117.5,15.1 L119.2,15.7 L120.9,15.3 L122.6,15.2 L124.3,15.4 L126.1,16.8 L127.8,17.2 L129.5,18.7 L131.2,19.1 L132.9,19.4 L134.6,19.3 L136.4,19.0 L138.1,19.4 L139.8,19.9 L141.5,19.9 L143.2,20.5 L144.9,20.8 L147.7,20.9 L150.4,20.7 L153.1,21.9 L155.9,23.5 L158.6,23.1 L161.3,23.4 L164.1,23.3 L166.8,22.3 L169.6,21.3 L172.3,21.5 L175.0,21.6 L177.8,20.9 L180.5,22.1 L183.2,23.4 L186.0,23.9 L188.7,23.5 L191.4,26.2 L194.2,25.8 L196.9,26.5 L199.6,26.7 L202.4,25.9 L205.1,24.7 L207.8,24.0 L210.6,23.6 L213.3,22.9 L216.1,22.3 L218.8,23.0 L221.5,23.1 L224.3,22.6 L227.0,25.6 L229.7,25.7 L232.5,25.2 L235.2,24.5 L237.9,22.5 L240.7,19.9 L243.4,16.9 L246.1,16.5 L248.9,16.9 L251.6,16.7 L254.3,17.2 L257.1,19.8 L259.8,22.9 L262.5,25.1 L265.3,25.3 L268.0,25.2 L270.8,23.6 L273.5,24.5 L276.2,24.9 L279.0,24.8 L281.7,24.3 L284.4,25.0 L287.2,26.9 L289.9,26.4 L292.6,26.4 L295.4,26.7 L298.1,28.6 L300.8,29.6 L303.6,29.6 L306.3,29.2 L309.0,29.7 L312.0,29.3 L314.9,28.0 L317.8,27.8 L320.7,29.7 L323.6,31.6 L326.5,31.8 L329.5,32.6 L332.4,31.6 L335.3,29.1 L338.2,27.2 L341.1,25.8 L344.0,24.2 L347.0,22.5 L349.9,23.9 L352.8,25.3 L355.7,27.8 L358.6,28.6 L361.5,27.5 L364.5,27.2 L367.4,27.4 L370.3,28.7 L373.2,30.1 L376.1,31.2 L379.0,30.6 L382.0,31.3 L384.9,30.6 L387.8,30.1 L390.7,29.0 L393.6,27.1 L396.5,25.3 L399.5,23.8 L402.4,22.4 L405.3,21.7 L408.2,22.3 L411.1,23.9 L414.0,25.2 L417.0,27.3 L419.9,28.8 L422.8,30.1 L425.7,30.5 L428.6,31.4 L431.5,31.3 L434.4,34.1 L437.4,35.4 L440.3,35.7 L443.2,37.6 L446.1,38.9 L449.0,41.4 L451.9,42.0 L454.9,41.9 L457.8,41.9 L460.7,41.8 L463.6,41.6 L466.5,41.9 L469.4,42.3 L472.4,41.9 L475.3,41.4 L478.2,41.2 L481.1,42.0 L484.0,42.1 L486.8,42.2 L489.6,41.7 L492.3,41.9 L495.1,41.7 L497.9,41.3 L500.6,41.8 L503.4,41.7 L506.2,42.6 L508.9,43.0 L511.7,43.9 L514.5,44.1 L517.2,43.0 L520.0,41.4 L522.8,41.4 L525.5,41.6 L528.3,40.9 L531.1,39.6 L533.8,39.0 L536.6,38.7 L539.4,38.9 L542.1,39.4 L544.9,40.8 L547.6,43.3 L550.4,45.8 L553.2,48.5 L555.9,50.6 L558.7,53.4 L561.5,55.3 L564.2,57.4 L567.0,59.6 L569.8,62.5 L572.5,62.9 L575.3,65.2 L578.1,66.2 L580.8,66.7 L583.6,67.8 L586.4,68.5 L589.1,68.2 L591.9,68.6 L594.7,69.5 L597.4,69.3 L600.2,69.1 L603.0,70.1 L605.7,70.6 L608.5,71.3 L611.3,71.6 L614.0,71.5 L616.8,71.4 L619.6,71.9 L622.3,72.4 L625.1,74.8 L627.9,78.1 L630.6,79.9 L633.4,82.1 L636.2,84.3 L638.9,85.8 L641.7,87.8 L644.5,89.1 L647.2,91.0 L650.0,92.0 L650.0,108 L0.0,108 Z" fill="url(#ov-g)"/>
+    <path d="M0.0,20.4 L0.7,20.7 L1.4,20.9 L2.1,21.1 L2.8,21.3 L3.5,21.6 L4.2,21.6 L4.9,21.5 L5.6,21.6 L6.3,21.8 L7.0,21.9 L7.7,22.0 L8.4,22.1 L9.1,22.3 L9.8,22.3 L10.5,22.4 L11.2,23.0 L11.9,23.1 L12.6,23.0 L13.3,23.0 L14.0,22.9 L14.7,22.7 L15.4,22.3 L16.1,21.7 L16.8,21.1 L17.5,20.5 L18.2,20.2 L18.9,20.3 L19.6,20.1 L20.3,20.7 L21.0,21.1 L21.7,21.6 L22.4,22.0 L23.1,22.5 L23.8,22.5 L24.5,22.5 L25.2,22.7 L25.9,23.0 L26.6,23.1 L27.3,23.3 L28.0,23.7 L28.7,24.1 L29.4,24.2 L30.1,24.4 L30.8,24.8 L31.5,25.2 L32.2,25.5 L32.9,25.9 L33.6,26.3 L34.3,26.8 L35.0,27.1 L35.7,27.2 L36.4,27.8 L37.1,27.9 L37.8,28.3 L38.5,28.7 L39.2,29.2 L39.9,29.4 L40.6,30.2 L41.3,30.7 L42.0,31.0 L43.7,30.5 L45.4,29.6 L47.1,28.5 L48.8,27.1 L50.6,26.8 L52.3,26.8 L54.0,26.8 L55.7,26.9 L57.4,26.7 L59.1,26.2 L60.9,25.2 L62.6,24.5 L64.3,23.2 L66.0,21.7 L67.7,20.2 L69.4,18.6 L71.2,15.8 L72.9,13.7 L74.6,12.3 L76.3,12.1 L78.0,12.0 L79.7,12.4 L81.4,11.5 L83.2,10.7 L84.9,9.3 L86.6,8.0 L88.3,9.0 L90.0,10.1 L91.7,12.2 L93.5,12.8 L95.2,13.3 L96.9,13.0 L98.6,13.1 L100.3,14.8 L102.0,15.2 L103.8,15.8 L105.5,16.5 L107.2,18.0 L108.9,18.0 L110.6,17.5 L112.3,16.5 L114.0,15.6 L115.8,15.1 L117.5,15.1 L119.2,15.7 L120.9,15.3 L122.6,15.2 L124.3,15.4 L126.1,16.8 L127.8,17.2 L129.5,18.7 L131.2,19.1 L132.9,19.4 L134.6,19.3 L136.4,19.0 L138.1,19.4 L139.8,19.9 L141.5,19.9 L143.2,20.5 L144.9,20.8 L147.7,20.9 L150.4,20.7 L153.1,21.9 L155.9,23.5 L158.6,23.1 L161.3,23.4 L164.1,23.3 L166.8,22.3 L169.6,21.3 L172.3,21.5 L175.0,21.6 L177.8,20.9 L180.5,22.1 L183.2,23.4 L186.0,23.9 L188.7,23.5 L191.4,26.2 L194.2,25.8 L196.9,26.5 L199.6,26.7 L202.4,25.9 L205.1,24.7 L207.8,24.0 L210.6,23.6 L213.3,22.9 L216.1,22.3 L218.8,23.0 L221.5,23.1 L224.3,22.6 L227.0,25.6 L229.7,25.7 L232.5,25.2 L235.2,24.5 L237.9,22.5 L240.7,19.9 L243.4,16.9 L246.1,16.5 L248.9,16.9 L251.6,16.7 L254.3,17.2 L257.1,19.8 L259.8,22.9 L262.5,25.1 L265.3,25.3 L268.0,25.2 L270.8,23.6 L273.5,24.5 L276.2,24.9 L279.0,24.8 L281.7,24.3 L284.4,25.0 L287.2,26.9 L289.9,26.4 L292.6,26.4 L295.4,26.7 L298.1,28.6 L300.8,29.6 L303.6,29.6 L306.3,29.2 L309.0,29.7 L312.0,29.3 L314.9,28.0 L317.8,27.8 L320.7,29.7 L323.6,31.6 L326.5,31.8 L329.5,32.6 L332.4,31.6 L335.3,29.1 L338.2,27.2 L341.1,25.8 L344.0,24.2 L347.0,22.5 L349.9,23.9 L352.8,25.3 L355.7,27.8 L358.6,28.6 L361.5,27.5 L364.5,27.2 L367.4,27.4 L370.3,28.7 L373.2,30.1 L376.1,31.2 L379.0,30.6 L382.0,31.3 L384.9,30.6 L387.8,30.1 L390.7,29.0 L393.6,27.1 L396.5,25.3 L399.5,23.8 L402.4,22.4 L405.3,21.7 L408.2,22.3 L411.1,23.9 L414.0,25.2 L417.0,27.3 L419.9,28.8 L422.8,30.1 L425.7,30.5 L428.6,31.4 L431.5,31.3 L434.4,34.1 L437.4,35.4 L440.3,35.7 L443.2,37.6 L446.1,38.9 L449.0,41.4 L451.9,42.0 L454.9,41.9 L457.8,41.9 L460.7,41.8 L463.6,41.6 L466.5,41.9 L469.4,42.3 L472.4,41.9 L475.3,41.4 L478.2,41.2 L481.1,42.0 L484.0,42.1 L486.8,42.2 L489.6,41.7 L492.3,41.9 L495.1,41.7 L497.9,41.3 L500.6,41.8 L503.4,41.7 L506.2,42.6 L508.9,43.0 L511.7,43.9 L514.5,44.1 L517.2,43.0 L520.0,41.4 L522.8,41.4 L525.5,41.6 L528.3,40.9 L531.1,39.6 L533.8,39.0 L536.6,38.7 L539.4,38.9 L542.1,39.4 L544.9,40.8 L547.6,43.3 L550.4,45.8 L553.2,48.5 L555.9,50.6 L558.7,53.4 L561.5,55.3 L564.2,57.4 L567.0,59.6 L569.8,62.5 L572.5,62.9 L575.3,65.2 L578.1,66.2 L580.8,66.7 L583.6,67.8 L586.4,68.5 L589.1,68.2 L591.9,68.6 L594.7,69.5 L597.4,69.3 L600.2,69.1 L603.0,70.1 L605.7,70.6 L608.5,71.3 L611.3,71.6 L614.0,71.5 L616.8,71.4 L619.6,71.9 L622.3,72.4 L625.1,74.8 L627.9,78.1 L630.6,79.9 L633.4,82.1 L636.2,84.3 L638.9,85.8 L641.7,87.8 L644.5,89.1 L647.2,91.0 L650.0,92.0" fill="none" stroke="#6eb8d4" stroke-width="1.5"/>
+    <line x1="42.0"  y1="8" x2="42.0"  y2="108" stroke="rgba(155,143,196,.3)" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="144.9" y1="8" x2="144.9" y2="108" stroke="rgba(110,184,212,.3)" stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="309.0" y1="8" x2="309.0" y2="108" stroke="rgba(58,140,110,.3)"  stroke-width="1" stroke-dasharray="3 3"/>
+    <line x1="484.0" y1="8" x2="484.0" y2="108" stroke="rgba(226,160,48,.3)"  stroke-width="1" stroke-dasharray="3 3"/>
+    <!-- 奇萊北峰 -->
+    <circle cx="86.2" cy="8.0" r="3" fill="#e2c87a"/>
+    <line x1="86.2" y1="7" x2="86.2" y2="-10" stroke="#e2c87a" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <text x="89" y="-11" fill="#e2c87a" font-size="8.5" font-family="Cinzel,serif">奇萊北峰 3602m</text>
+    <!-- 盤石山 -->
+    <circle cx="144.9" cy="20.8" r="2.5" fill="#a8dde9"/>
+    <line x1="144.9" y1="19" x2="144.9" y2="4" stroke="#a8dde9" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <text x="147" y="3" fill="#a8dde9" font-size="8" font-family="Cinzel,serif">盤石山 3115m</text>
+    <!-- 太魯閣大山 -->
+    <circle cx="248.6" cy="16.3" r="2.5" fill="#a8dde9"/>
+    <line x1="248.6" y1="15" x2="248.6" y2="-10" stroke="#a8dde9" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <text x="251" y="-11" fill="#a8dde9" font-size="8" font-family="Cinzel,serif">太魯閣大山 3267m</text>
+    <!-- 立霧主山 -->
+    <circle cx="348.5" cy="22.5" r="2.5" fill="#a8dde9"/>
+    <line x1="348.5" y1="21" x2="348.5" y2="4" stroke="#a8dde9" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <text x="351" y="3" fill="#a8dde9" font-size="8" font-family="Cinzel,serif">立霧主山 3060m</text>
+    <!-- 帕托魯山 -->
+    <circle cx="405.3" cy="21.9" r="2.5" fill="#a8dde9"/>
+    <line x1="405.3" y1="20" x2="405.3" y2="-10" stroke="#a8dde9" stroke-width="0.8" stroke-dasharray="2 2"/>
+    <text x="408" y="-11" fill="#a8dde9" font-size="8" font-family="Cinzel,serif">帕托魯山 3093m</text>
+    <text x="21"    y="118" fill="rgba(155,143,196,.7)" font-size="9" font-family="Cinzel,serif" text-anchor="middle">第零日</text>
+    <text x="93.5"  y="118" fill="rgba(110,184,212,.7)" font-size="9" font-family="Cinzel,serif" text-anchor="middle">第一日</text>
+    <text x="227"   y="118" fill="rgba(58,140,110,.7)"  font-size="9" font-family="Cinzel,serif" text-anchor="middle">第二日</text>
+    <text x="396.5" y="118" fill="rgba(226,160,48,.7)"  font-size="9" font-family="Cinzel,serif" text-anchor="middle">第三日</text>
+    <text x="567"   y="118" fill="rgba(196,90,58,.7)"   font-size="9" font-family="Cinzel,serif" text-anchor="middle">第四日</text>
+    <text x="0" y="11"  fill="rgba(122,143,160,.5)" font-size="8" font-family="Cinzel,serif">3602m</text>
+    <text x="0" y="108" fill="rgba(122,143,160,.5)" font-size="8" font-family="Cinzel,serif">397m</text>
+  </svg>
+</div>
+
+<!-- LEAFLET MAIN MAP -->
+<div class="map-section">
+  <div class="section-title" style="margin-bottom:10px">▸ 全程路線地圖</div>
+  <div class="tile-toggle">
+    <button class="tile-btn active" id="btn-nlsc" onclick="setTile('nlsc',this)">國土測繪</button>
+    <button class="tile-btn" id="btn-osm" onclick="setTile('osm',this)">OpenStreetMap</button>
+    <button class="tile-btn" id="btn-photo" onclick="setTile('photo',this)">衛星影像</button>
+  </div>
+  <div id="mainmap" style="height:500px;border-radius:16px;overflow:hidden;border:1px solid rgba(110,184,212,.15)"></div>
+  <div style="font-size:10px;color:rgba(122,143,160,.35);text-align:right;margin-top:6px;letter-spacing:.5px">
+    魯地圖 MOI.OSM Taiwan TOPO · Happyman mirror · 軌跡由 GPS 實測資料繪製
+  </div>
+</div>
+
+<!-- CAMP LEGEND -->
+<div class="camp-list">
+  <div class="camp-item"><div class="camp-night">START</div><div class="camp-name">松雪樓</div><div class="camp-ele">3,128 m</div></div>
+  <div class="camp-item"><div class="camp-night">DAY 0 CAMP</div><div class="camp-name">黑水塘山屋</div><div class="camp-ele">2,725 m</div></div>
+  <div class="camp-item"><div class="camp-night">DAY 1 CAMP</div><div class="camp-name">盤石中峰營地</div><div class="camp-ele">3,112 m</div></div>
+  <div class="camp-item"><div class="camp-night">DAY 2 CAMP</div><div class="camp-name">平安池營地</div><div class="camp-ele">2,777 m</div></div>
+  <div class="camp-item"><div class="camp-night">DAY 3 CAMP</div><div class="camp-name">9K 工寮</div><div class="camp-ele">2,300 m</div></div>
+  <div class="camp-item"><div class="camp-night">FINISH</div><div class="camp-name">岳王亭</div><div class="camp-ele">397 m</div></div>
+</div>
+
+<div style="height:48px"></div>
+
+<!-- DAY 0 -->
+<div class="day-block d0">
+  <div class="day-header">
+    <div class="day-badge">DAY 00</div>
+    <div class="day-route">松雪樓 → 黑水塘山屋</div>
+    <div class="day-km">4.3 km</div>
+  </div>
+  <div class="day-body">
+    <div class="panel">
+      <div class="panel-title">高程數據</div>
+      <div class="elev-nums">
+        <div class="elev-item"><label>起點</label><span>3,128<small>m</small></span></div>
+        <div class="elev-item"><label>終點</label><span>2,725<small>m</small></span></div>
+        <div class="elev-item"><label>爬升</label><span>+208<small>m</small></span></div>
+        <div class="elev-item"><label>下降</label><span>-611<small>m</small></span></div>
+      </div>
+      <svg class="mini-svg" viewBox="0 -18 300 92"><defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9b8fc4" stop-opacity=".4"/><stop offset="100%" stop-color="#9b8fc4" stop-opacity=".02"/></linearGradient></defs><path d="M5.0,6.7 L9.8,8.3 L14.7,9.2 L19.5,10.3 L24.3,11.7 L29.2,13.1 L34.0,13.1 L38.8,13.0 L43.7,13.4 L48.5,14.3 L53.3,15.0 L58.2,15.3 L63.0,16.3 L67.8,17.1 L72.7,17.3 L77.5,17.9 L82.3,20.8 L87.2,21.6 L92.0,20.9 L96.8,20.9 L101.7,20.6 L106.5,19.2 L111.3,17.1 L116.2,14.0 L121.0,10.5 L125.8,7.0 L130.7,5.4 L135.5,5.9 L140.3,5.0 L145.2,8.2 L150.0,10.6 L154.8,13.2 L159.7,15.7 L164.5,18.2 L169.3,18.2 L174.2,18.0 L179.0,19.2 L183.8,21.0 L188.7,21.6 L193.5,22.8 L198.3,24.7 L203.2,27.3 L208.0,27.8 L212.8,28.9 L217.7,31.0 L222.5,32.9 L227.3,34.6 L232.2,37.2 L237.0,39.3 L241.8,42.0 L246.7,43.7 L251.5,44.3 L256.3,47.2 L261.2,48.1 L266.0,50.4 L270.8,52.3 L275.7,55.0 L280.5,56.5 L285.3,60.5 L290.2,63.3 L295.0,65.0 L295.0,70 L5.0,70 Z" fill="url(#g0)"/><path d="M5.0,6.7 L9.8,8.3 L14.7,9.2 L19.5,10.3 L24.3,11.7 L29.2,13.1 L34.0,13.1 L38.8,13.0 L43.7,13.4 L48.5,14.3 L53.3,15.0 L58.2,15.3 L63.0,16.3 L67.8,17.1 L72.7,17.3 L77.5,17.9 L82.3,20.8 L87.2,21.6 L92.0,20.9 L96.8,20.9 L101.7,20.6 L106.5,19.2 L111.3,17.1 L116.2,14.0 L121.0,10.5 L125.8,7.0 L130.7,5.4 L135.5,5.9 L140.3,5.0 L145.2,8.2 L150.0,10.6 L154.8,13.2 L159.7,15.7 L164.5,18.2 L169.3,18.2 L174.2,18.0 L179.0,19.2 L183.8,21.0 L188.7,21.6 L193.5,22.8 L198.3,24.7 L203.2,27.3 L208.0,27.8 L212.8,28.9 L217.7,31.0 L222.5,32.9 L227.3,34.6 L232.2,37.2 L237.0,39.3 L241.8,42.0 L246.7,43.7 L251.5,44.3 L256.3,47.2 L261.2,48.1 L266.0,50.4 L270.8,52.3 L275.7,55.0 L280.5,56.5 L285.3,60.5 L290.2,63.3 L295.0,65.0" fill="none" stroke="#b8aedc" stroke-width="1.5"/><circle cx="140.3" cy="5.0" r="2" fill="#b8aedc"/><text x="144" y="-5" fill="#b8aedc" font-size="8" font-family="Cinzel,serif">小奇萊 3140m</text></svg>
+    </div>
+    <div class="panel">
+      <div class="panel-title">地形與特點</div>
+      <div class="tags"><span class="tag">暖身路段</span><span class="tag">高山草原</span><span class="tag">稜線下切</span><span class="tag">輕鬆入門</span></div>
+      <div class="info-text">自松雪樓出發，沿稜線步道經小奇萊（3,133m）緩升後下切，穿越高山草坡抵達黑水塘山屋（2,725m）。路程短，適合作為整趟行程的熱身日，下午可充分休息整頓裝備。山屋有水源，紮營環境寬敞。</div>
+      <div class="time-row">預估時程：<strong>3–4 小時</strong></div>
+      <div class="time-row" style="margin-top:4px">技術難度：<strong>★☆☆☆☆ 輕鬆</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">路段地圖</div>
+      <div id="map0" class="map-panel-mini"></div>
+    </div>
+  </div>
+</div>
+
+<div class="connector">⋮</div>
+
+<!-- DAY 1 -->
+<div class="day-block d1">
+  <div class="day-header">
+    <div class="day-badge">DAY 01</div>
+    <div class="day-route">黑水塘山屋 → 奇萊北峰 → 月形池 → 驚嘆號池 → 盤石中峰營地</div>
+    <div class="day-km">10.5 km</div>
+  </div>
+  <div class="day-body">
+    <div class="panel">
+      <div class="panel-title">高程數據</div>
+      <div class="elev-nums">
+        <div class="elev-item"><label>最低</label><span>2,716<small>m</small></span></div>
+        <div class="elev-item"><label>最高</label><span>3,602<small>m</small></span></div>
+        <div class="elev-item"><label>爬升</label><span>+1,900<small>m</small></span></div>
+        <div class="elev-item"><label>下降</label><span>-1,512<small>m</small></span></div>
+      </div>
+      <svg class="mini-svg" viewBox="0 -18 300 92"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6eb8d4" stop-opacity=".4"/><stop offset="100%" stop-color="#6eb8d4" stop-opacity=".02"/></linearGradient></defs><path d="M5.0,65.0 L9.8,63.6 L14.7,61.5 L19.5,58.6 L24.3,54.8 L29.2,54.1 L34.0,54.2 L38.8,54.1 L43.7,54.3 L48.5,53.8 L53.3,52.5 L58.2,49.9 L63.0,48.0 L67.8,44.7 L72.7,40.7 L77.5,36.9 L82.3,32.7 L87.2,25.5 L92.0,19.8 L96.8,16.2 L101.7,15.8 L106.5,15.5 L111.3,16.6 L116.2,14.1 L121.0,12.1 L125.8,8.3 L130.7,5.0 L135.5,7.7 L140.3,10.6 L145.2,15.9 L150.0,17.6 L154.8,18.8 L159.7,17.9 L164.5,18.3 L169.3,22.7 L174.2,23.9 L179.0,25.3 L183.8,27.1 L188.7,31.1 L193.5,31.1 L198.3,29.7 L203.2,27.3 L208.0,24.8 L212.8,23.6 L217.7,23.6 L222.5,25.0 L227.3,24.0 L232.2,23.8 L237.0,24.4 L241.8,28.1 L246.7,29.2 L251.5,32.8 L256.3,34.0 L261.2,34.9 L266.0,34.4 L270.8,33.8 L275.7,34.7 L280.5,36.1 L285.3,36.1 L290.2,37.7 L295.0,38.5 L295.0,70 L5.0,70 Z" fill="url(#g1)"/><path d="M5.0,65.0 L9.8,63.6 L14.7,61.5 L19.5,58.6 L24.3,54.8 L29.2,54.1 L34.0,54.2 L38.8,54.1 L43.7,54.3 L48.5,53.8 L53.3,52.5 L58.2,49.9 L63.0,48.0 L67.8,44.7 L72.7,40.7 L77.5,36.9 L82.3,32.7 L87.2,25.5 L92.0,19.8 L96.8,16.2 L101.7,15.8 L106.5,15.5 L111.3,16.6 L116.2,14.1 L121.0,12.1 L125.8,8.3 L130.7,5.0 L135.5,7.7 L140.3,10.6 L145.2,15.9 L150.0,17.6 L154.8,18.8 L159.7,17.9 L164.5,18.3 L169.3,22.7 L174.2,23.9 L179.0,25.3 L183.8,27.1 L188.7,31.1 L193.5,31.1 L198.3,29.7 L203.2,27.3 L208.0,24.8 L212.8,23.6 L217.7,23.6 L222.5,25.0 L227.3,24.0 L232.2,23.8 L237.0,24.4 L241.8,28.1 L246.7,29.2 L251.5,32.8 L256.3,34.0 L261.2,34.9 L266.0,34.4 L270.8,33.8 L275.7,34.7 L280.5,36.1 L285.3,36.1 L290.2,37.7 L295.0,38.5" fill="none" stroke="#6eb8d4" stroke-width="1.5"/><circle cx="130.7" cy="5.0" r="2.5" fill="#e2c87a"/><text x="134" y="-5" fill="#e2c87a" font-size="8" font-family="Cinzel,serif">奇萊北峰 3602m</text></svg>
+    </div>
+    <div class="panel">
+      <div class="panel-title">地形與特點</div>
+      <div class="tags"><span class="tag">全程最高點</span><span class="tag">高山湖群</span><span class="tag">驚嘆號池</span><span class="tag">強體力日</span></div>
+      <div class="info-text">從山屋出發攀升奇萊北峰（3,602m），全行程最高點，視野壯闊。下切後經月形池高山湖泊，再翻越盤石西峰，抵達盤石中峰營地（3,112m）。爬升近1,900m，建議早出發。</div>
+      <div class="time-row">預估時程：<strong>9–11 小時</strong></div>
+      <div class="time-row" style="margin-top:4px">技術難度：<strong>★★★★☆ 偏難（大爬升）</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">路段地圖</div>
+      <div id="map1" class="map-panel-mini"></div>
+    </div>
+  </div>
+</div>
+
+<div class="connector">⋮</div>
+
+<!-- DAY 2 -->
+<div class="day-block d2">
+  <div class="day-header">
+    <div class="day-badge">DAY 02</div>
+    <div class="day-route">盤石中峰 → 鐵線斷崖 → 太魯閣北鞍 → 太魯閣大山 → 平安池</div>
+    <div class="day-km">16.8 km</div>
+  </div>
+  <div class="day-body">
+    <div class="panel">
+      <div class="panel-title">高程數據</div>
+      <div class="elev-nums">
+        <div class="elev-item"><label>最低</label><span>2,772<small>m</small></span></div>
+        <div class="elev-item"><label>最高</label><span>3,277<small>m</small></span></div>
+        <div class="elev-item"><label>爬升</label><span>+2,721<small>m</small></span></div>
+        <div class="elev-item"><label>下降</label><span>-3,059<small>m</small></span></div>
+      </div>
+      <svg class="mini-svg" viewBox="0 -18 300 92"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a8c6e" stop-opacity=".4"/><stop offset="100%" stop-color="#3a8c6e" stop-opacity=".02"/></linearGradient></defs><path d="M5.0,24.6 L9.8,25.1 L14.7,23.8 L19.5,29.6 L24.3,36.7 L29.2,35.2 L34.0,36.1 L38.8,35.9 L43.7,31.5 L48.5,26.7 L53.3,27.8 L58.2,28.2 L63.0,25.1 L67.8,30.3 L72.7,36.1 L77.5,38.5 L82.3,37.0 L87.2,49.2 L92.0,47.4 L96.8,50.6 L101.7,51.3 L106.5,48.0 L111.3,42.4 L116.2,39.0 L121.0,37.3 L125.8,34.0 L130.7,31.2 L135.5,34.7 L140.3,34.9 L145.2,32.7 L150.0,46.6 L154.8,46.8 L159.7,44.6 L164.5,41.4 L169.3,32.1 L174.2,20.4 L179.0,6.7 L183.8,5.0 L188.7,6.4 L193.5,5.7 L198.3,7.9 L203.2,20.0 L208.0,33.9 L212.8,44.2 L217.7,45.2 L222.5,44.6 L227.3,37.5 L232.2,41.2 L237.0,43.3 L241.8,42.6 L246.7,40.3 L251.5,43.4 L256.3,52.5 L261.2,50.1 L266.0,49.9 L270.8,51.3 L275.7,60.0 L280.5,64.9 L285.3,64.6 L290.2,63.1 L295.0,65.0 L295.0,70 L5.0,70 Z" fill="url(#g2)"/><path d="M5.0,24.6 L9.8,25.1 L14.7,23.8 L19.5,29.6 L24.3,36.7 L29.2,35.2 L34.0,36.1 L38.8,35.9 L43.7,31.5 L48.5,26.7 L53.3,27.8 L58.2,28.2 L63.0,25.1 L67.8,30.3 L72.7,36.1 L77.5,38.5 L82.3,37.0 L87.2,49.2 L92.0,47.4 L96.8,50.6 L101.7,51.3 L106.5,48.0 L111.3,42.4 L116.2,39.0 L121.0,37.3 L125.8,34.0 L130.7,31.2 L135.5,34.7 L140.3,34.9 L145.2,32.7 L150.0,46.6 L154.8,46.8 L159.7,44.6 L164.5,41.4 L169.3,32.1 L174.2,20.4 L179.0,6.7 L183.8,5.0 L188.7,6.4 L193.5,5.7 L198.3,7.9 L203.2,20.0 L208.0,33.9 L212.8,44.2 L217.7,45.2 L222.5,44.6 L227.3,37.5 L232.2,41.2 L237.0,43.3 L241.8,42.6 L246.7,40.3 L251.5,43.4 L256.3,52.5 L261.2,50.1 L266.0,49.9 L270.8,51.3 L275.7,60.0 L280.5,64.9 L285.3,64.6 L290.2,63.1 L295.0,65.0" fill="none" stroke="#5cc49a" stroke-width="1.5"/><circle cx="183.8" cy="5.0" r="2.5" fill="#e2c87a"/><text x="150" y="-8" fill="#e2c87a" font-size="8" font-family="Cinzel,serif">太魯閣大山 3277m</text><line x1="130.7" y1="31.2" x2="130.7" y2="10" stroke="rgba(196,90,58,.6)" stroke-width="1" stroke-dasharray="2 2"/><text x="115" y="8" fill="rgba(196,90,58,.8)" font-size="7" font-family="Cinzel,serif">鐵線斷崖</text></svg>
+    </div>
+    <div class="panel">
+      <div class="panel-title">地形與特點</div>
+      <div class="tags"><span class="tag">⚠ 鐵線斷崖</span><span class="tag">太魯閣大山</span><span class="tag">百岳</span><span class="tag">高爬升日</span></div>
+      <div class="info-text">最具挑戰性路段為<strong style="color:#e07050">鐵線斷崖</strong>，需借助固定鐵線攀降陡峭岩壁，天候不佳時應謹慎。越過太魯閣北鞍後可來回登頂太魯閣大山（3,267m），再折返至平安池（2,777m）湖邊營地。</div>
+      <div class="time-row">預估時程：<strong>11–13 小時</strong></div>
+      <div class="time-row" style="margin-top:4px">技術難度：<strong>★★★★☆ 偏難</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">路段地圖</div>
+      <div id="map2" class="map-panel-mini"></div>
+    </div>
+  </div>
+</div>
+
+<div class="connector">⋮</div>
+
+<!-- DAY 3 -->
+<div class="day-block d3">
+  <div class="day-header">
+    <div class="day-badge">DAY 03</div>
+    <div class="day-route">平安池 → 立霧主山 → 帕托魯山 → 三叉營地 → 研海林道 → 9K 工寮</div>
+    <div class="day-km">17.9 km</div>
+  </div>
+  <div class="day-body">
+    <div class="panel">
+      <div class="panel-title">高程數據</div>
+      <div class="elev-nums">
+        <div class="elev-item"><label>最低</label><span>2,288<small>m</small></span></div>
+        <div class="elev-item"><label>最高</label><span>3,078<small>m</small></span></div>
+        <div class="elev-item"><label>爬升</label><span>+2,454<small>m</small></span></div>
+        <div class="elev-item"><label>下降</label><span>-2,928<small>m</small></span></div>
+      </div>
+      <svg class="mini-svg" viewBox="0 -18 300 92"><defs><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2a030" stop-opacity=".4"/><stop offset="100%" stop-color="#e2a030" stop-opacity=".02"/></linearGradient></defs><path d="M5.0,28.2 L9.8,27.0 L14.7,23.3 L19.5,22.6 L24.3,28.4 L29.2,33.9 L34.0,34.4 L38.8,36.7 L43.7,33.7 L48.5,26.6 L53.3,21.1 L58.2,16.9 L63.0,12.3 L67.8,7.2 L72.7,11.2 L77.5,15.5 L82.3,22.8 L87.2,24.9 L92.0,21.7 L96.8,21.0 L101.7,21.6 L106.5,25.3 L111.3,29.4 L116.2,32.6 L121.0,30.8 L125.8,33.0 L130.7,30.8 L135.5,29.3 L140.3,26.2 L145.2,20.7 L150.0,15.3 L154.8,11.0 L159.7,7.0 L164.5,5.0 L169.3,6.8 L174.2,11.2 L179.0,15.1 L183.8,21.2 L188.7,25.6 L193.5,29.4 L198.3,30.6 L203.2,33.3 L208.0,32.8 L212.8,41.0 L217.7,44.7 L222.5,45.7 L227.3,51.3 L232.2,55.2 L237.0,62.4 L241.8,64.2 L246.7,63.7 L251.5,63.8 L256.3,63.5 L261.2,63.0 L266.0,63.7 L270.8,65.0 L275.7,63.8 L280.5,62.5 L285.3,61.9 L290.2,64.2 L295.0,64.4 L295.0,70 L5.0,70 Z" fill="url(#g3)"/><path d="M5.0,28.2 L9.8,27.0 L14.7,23.3 L19.5,22.6 L24.3,28.4 L29.2,33.9 L34.0,34.4 L38.8,36.7 L43.7,33.7 L48.5,26.6 L53.3,21.1 L58.2,16.9 L63.0,12.3 L67.8,7.2 L72.7,11.2 L77.5,15.5 L82.3,22.8 L87.2,24.9 L92.0,21.7 L96.8,21.0 L101.7,21.6 L106.5,25.3 L111.3,29.4 L116.2,32.6 L121.0,30.8 L125.8,33.0 L130.7,30.8 L135.5,29.3 L140.3,26.2 L145.2,20.7 L150.0,15.3 L154.8,11.0 L159.7,7.0 L164.5,5.0 L169.3,6.8 L174.2,11.2 L179.0,15.1 L183.8,21.2 L188.7,25.6 L193.5,29.4 L198.3,30.6 L203.2,33.3 L208.0,32.8 L212.8,41.0 L217.7,44.7 L222.5,45.7 L227.3,51.3 L232.2,55.2 L237.0,62.4 L241.8,64.2 L246.7,63.7 L251.5,63.8 L256.3,63.5 L261.2,63.0 L266.0,63.7 L270.8,65.0 L275.7,63.8 L280.5,62.5 L285.3,61.9 L290.2,64.2 L295.0,64.4" fill="none" stroke="#e2c87a" stroke-width="1.5"/><circle cx="164.5" cy="5.0" r="2" fill="#e2c87a"/><text x="136" y="-5" fill="#e2c87a" font-size="8" font-family="Cinzel,serif">立霧主山 3078m</text></svg>
+    </div>
+    <div class="panel">
+      <div class="panel-title">地形與特點</div>
+      <div class="tags"><span class="tag">立霧主山</span><span class="tag">帕托魯山</span><span class="tag">研海林道</span><span class="tag">雙百岳日</span></div>
+      <div class="info-text">從平安池出發，先登立霧主山（3,060m）再折返至三叉，往西南登帕托魯山（3,093m）再折返，接研海林道向東步行，下降至9K工寮（2,300m）紮營。工寮為有頂遮蔽的簡易建築。</div>
+      <div class="time-row">預估時程：<strong>11–13 小時</strong></div>
+      <div class="time-row" style="margin-top:4px">技術難度：<strong>★★★☆☆ 中等</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">路段地圖</div>
+      <div id="map3" class="map-panel-mini"></div>
+    </div>
+  </div>
+</div>
+
+<div class="connector">⋮</div>
+
+<!-- DAY 4 -->
+<div class="day-block d4">
+  <div class="day-header">
+    <div class="day-badge">DAY 04</div>
+    <div class="day-route">9K 工寮 → 研海林道出口 → 石洞營地 → 索道頭 → 岳王亭</div>
+    <div class="day-km">17.0 km</div>
+  </div>
+  <div class="day-body">
+    <div class="panel">
+      <div class="panel-title">高程數據</div>
+      <div class="elev-nums">
+        <div class="elev-item"><label>起點</label><span>2,300<small>m</small></span></div>
+        <div class="elev-item"><label>終點</label><span>397<small>m</small></span></div>
+        <div class="elev-item"><label>爬升</label><span>+1,556<small>m</small></span></div>
+        <div class="elev-item"><label>下降</label><span>-3,460<small>m</small></span></div>
+      </div>
+      <svg class="mini-svg" viewBox="0 -18 300 92"><defs><linearGradient id="g4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c45a3a" stop-opacity=".4"/><stop offset="100%" stop-color="#c45a3a" stop-opacity=".02"/></linearGradient></defs><path d="M5.0,8.9 L9.8,9.0 L14.7,8.4 L19.5,8.6 L24.3,8.4 L29.2,8.0 L34.0,8.5 L38.8,8.4 L43.7,9.5 L48.5,9.9 L53.3,10.9 L58.2,11.2 L63.0,9.9 L67.8,8.1 L72.7,8.1 L77.5,8.4 L82.3,7.5 L87.2,6.0 L92.0,5.4 L96.8,5.0 L101.7,5.2 L106.5,5.8 L111.3,7.4 L116.2,10.2 L121.0,13.0 L125.8,16.1 L130.7,18.4 L135.5,21.6 L140.3,23.8 L145.2,26.1 L150.0,28.6 L154.8,31.8 L159.7,32.3 L164.5,34.9 L169.3,35.9 L174.2,36.5 L179.0,37.8 L183.8,38.6 L188.7,38.3 L193.5,38.7 L198.3,39.7 L203.2,39.4 L208.0,39.3 L212.8,40.3 L217.7,41.0 L222.5,41.7 L227.3,42.0 L232.2,41.9 L237.0,41.8 L241.8,42.4 L246.7,43.0 L251.5,45.7 L256.3,49.3 L261.2,51.4 L266.0,53.8 L270.8,56.3 L275.7,58.0 L280.5,60.3 L285.3,61.8 L290.2,63.9 L295.0,65.0 L295.0,70 L5.0,70 Z" fill="url(#g4)"/><path d="M5.0,8.9 L9.8,9.0 L14.7,8.4 L19.5,8.6 L24.3,8.4 L29.2,8.0 L34.0,8.5 L38.8,8.4 L43.7,9.5 L48.5,9.9 L53.3,10.9 L58.2,11.2 L63.0,9.9 L67.8,8.1 L72.7,8.1 L77.5,8.4 L82.3,7.5 L87.2,6.0 L92.0,5.4 L96.8,5.0 L101.7,5.2 L106.5,5.8 L111.3,7.4 L116.2,10.2 L121.0,13.0 L125.8,16.1 L130.7,18.4 L135.5,21.6 L140.3,23.8 L145.2,26.1 L150.0,28.6 L154.8,31.8 L159.7,32.3 L164.5,34.9 L169.3,35.9 L174.2,36.5 L179.0,37.8 L183.8,38.6 L188.7,38.3 L193.5,38.7 L198.3,39.7 L203.2,39.4 L208.0,39.3 L212.8,40.3 L217.7,41.0 L222.5,41.7 L227.3,42.0 L232.2,41.9 L237.0,41.8 L241.8,42.4 L246.7,43.0 L251.5,45.7 L256.3,49.3 L261.2,51.4 L266.0,53.8 L270.8,56.3 L275.7,58.0 L280.5,60.3 L285.3,61.8 L290.2,63.9 L295.0,65.0" fill="none" stroke="#e07050" stroke-width="1.5"/><circle cx="96.8" cy="5.0" r="2" fill="#e07050"/><text x="100" y="-5" fill="rgba(196,90,58,.8)" font-size="8" font-family="Cinzel,serif">江口山 2432m</text></svg>
+    </div>
+    <div class="panel">
+      <div class="panel-title">地形與特點</div>
+      <div class="tags"><span class="tag">研海林道尾段</span><span class="tag">大落差下切</span><span class="tag">索道地形</span><span class="tag">護膝必備</span></div>
+      <div class="info-text">沿研海林道繼續向東，過6K叉可選擇加登江口山（2,435m），之後急降至石洞營地（1,522m），穿越帆布工寮後沿索道系統持續下切，抵達立霧溪旁的<strong style="color:#e07050">岳王亭</strong>（397m）。日落差達1,903m，護膝必備。</div>
+      <div class="time-row">預估時程：<strong>9–11 小時</strong></div>
+      <div class="time-row" style="margin-top:4px">技術難度：<strong>★★★★☆ 偏難（大腿煞車）</strong></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">路段地圖</div>
+      <div id="map4" class="map-panel-mini"></div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align:center;margin-top:64px;padding-bottom:20px">
+  <div style="font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;color:rgba(122,143,160,.4)">QILAI EAST RIDGE · GPS DATA FROM GARMIN MAPSOURCE · 5-DAY PLAN</div>
+</div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const TRACK = [{"c":"#b8aedc","pts":[[24.14198,121.28462],[24.14175,121.28477],[24.14147,121.28531],[24.14127,121.286],[24.14098,121.28653],[24.14042,121.28687],[24.13996,121.28735],[24.13944,121.28771],[24.13921,121.2878],[24.13908,121.28782],[24.13852,121.28782],[24.13801,121.28794],[24.13754,121.2881],[24.13698,121.28821],[24.13645,121.28842],[24.13591,121.28858],[24.1355,121.28896],[24.13533,121.28933],[24.135,121.28965],[24.13479,121.28994],[24.13477,121.29045],[24.13455,121.29091],[24.13415,121.29119],[24.13386,121.29157],[24.1336,121.29195],[24.13335,121.29229],[24.13318,121.29258],[24.13316,121.29292],[24.1332,121.29322],[24.13324,121.2936],[24.13328,121.29392],[24.13343,121.29415],[24.13343,121.29444],[24.13333,121.29471],[24.1331,121.2948],[24.13287,121.29503],[24.13272,121.29524],[24.13251,121.29538],[24.13238,121.29555],[24.13209,121.29583],[24.13209,121.29567],[24.13221,121.29539],[24.1321,121.29566],[24.13198,121.29599],[24.13175,121.29625],[24.13157,121.29656],[24.13133,121.29692],[24.13102,121.29721],[24.13076,121.29759],[24.13058,121.29791],[24.13031,121.29823],[24.12985,121.29841],[24.12959,121.29872],[24.12941,121.29906],[24.12922,121.29944],[24.12891,121.29978],[24.12874,121.30012],[24.12856,121.30069],[24.12833,121.30107],[24.12818,121.30143],[24.12807,121.30179],[24.12785,121.30217],[24.12773,121.3025],[24.12761,121.30282],[24.12737,121.30307],[24.12709,121.30329],[24.12694,121.30364],[24.12672,121.304],[24.12648,121.30428],[24.12621,121.30459],[24.12593,121.30483],[24.12566,121.30515],[24.12537,121.3054],[24.1252,121.30567],[24.12493,121.30602],[24.12467,121.3063],[24.12444,121.30652],[24.12417,121.30686],[24.1239,121.30719],[24.12358,121.30746],[24.1232,121.30764],[24.1229,121.30789],[24.12267,121.30821],[24.1225,121.30859],[24.12246,121.30907],[24.1224,121.30943],[24.12242,121.30983],[24.12226,121.31009],[24.12216,121.31034],[24.12212,121.31065],[24.12193,121.31094],[24.12171,121.3113],[24.12151,121.3115],[24.12148,121.31181],[24.12115,121.31189],[24.12085,121.3119],[24.12062,121.31199]]},{"c":"#6eb8d4","pts":[[24.12055,121.3119],[24.12056,121.31206],[24.12034,121.31228],[24.12019,121.31257],[24.12001,121.31279],[24.11979,121.31278],[24.11967,121.3131],[24.11953,121.31326],[24.11926,121.31342],[24.11909,121.31357],[24.11895,121.31389],[24.11873,121.3141],[24.1185,121.31402],[24.11829,121.3142],[24.11809,121.3144],[24.11785,121.31459],[24.11771,121.31466],[24.11757,121.31478],[24.11731,121.31474],[24.11716,121.31495],[24.11706,121.31513],[24.11694,121.31542],[24.11702,121.31556],[24.11686,121.31585],[24.11689,121.31613],[24.11677,121.31647],[24.11674,121.31681],[24.11664,121.31706],[24.11669,121.3174],[24.11663,121.31774],[24.1164,121.3179],[24.11628,121.31803],[24.11621,121.31823],[24.11604,121.31816],[24.11594,121.31855],[24.11601,121.31854],[24.11596,121.31851],[24.11588,121.3186],[24.11593,121.31858],[24.11575,121.3185],[24.11575,121.3185],[24.11563,121.31859],[24.1159,121.31845],[24.11584,121.31852],[24.11594,121.3187],[24.11598,121.31898],[24.11584,121.31915],[24.11576,121.31937],[24.11573,121.31961],[24.11566,121.31983],[24.11565,121.32006],[24.11567,121.32034],[24.11556,121.32059],[24.11551,121.32075],[24.11547,121.32086],[24.11551,121.3211],[24.11533,121.32095],[24.11529,121.32098],[24.11518,121.32106],[24.11503,121.32099],[24.11482,121.32088],[24.11485,121.3211],[24.11467,121.32114],[24.11457,121.32105],[24.11441,121.32107],[24.11432,121.32091],[24.11412,121.32093],[24.11409,121.32108],[24.11398,121.32131],[24.11405,121.32157],[24.11397,121.32187],[24.11386,121.32217],[24.11396,121.32246],[24.11383,121.3227],[24.11381,121.32294],[24.11362,121.32315],[24.11364,121.32336],[24.11366,121.32364],[24.11372,121.32392],[24.11378,121.32419],[24.11369,121.32446],[24.11344,121.32454],[24.11342,121.32479],[24.11353,121.32506],[24.11363,121.32528],[24.1137,121.32557],[24.11368,121.3258],[24.11363,121.32609],[24.11367,121.32637],[24.11381,121.32658],[24.11402,121.32677],[24.1141,121.32696],[24.11411,121.32723],[24.11435,121.32733],[24.11437,121.32762],[24.11428,121.32791],[24.1141,121.32827],[24.11413,121.32869],[24.11415,121.32873],[24.11433,121.32922],[24.11442,121.32961],[24.11442,121.32994],[24.1145,121.33025],[24.11452,121.33046],[24.11479,121.33045],[24.11515,121.33054],[24.11537,121.33085],[24.11576,121.33095],[24.11606,121.33116],[24.11629,121.33139],[24.11646,121.33165],[24.11666,121.33187],[24.11686,121.33218],[24.11708,121.33236],[24.11727,121.33259],[24.11741,121.33276],[24.11735,121.33301],[24.11736,121.33325],[24.11745,121.33349],[24.11757,121.33371],[24.11765,121.33397],[24.11773,121.33411],[24.11776,121.33419],[24.11776,121.33416],[24.11773,121.33422],[24.11762,121.33444],[24.11778,121.33434],[24.11785,121.33439],[24.1181,121.33451],[24.11821,121.33443],[24.11841,121.3346],[24.11854,121.33478],[24.11866,121.33514],[24.11857,121.33549],[24.11877,121.33594],[24.11877,121.33627],[24.11884,121.33661],[24.11886,121.33692],[24.11873,121.33733],[24.11845,121.33753],[24.11817,121.33767],[24.1181,121.33796],[24.118,121.33826],[24.11779,121.33842],[24.11764,121.33867],[24.11741,121.33879],[24.11714,121.33896],[24.117,121.33921],[24.11689,121.33946],[24.11669,121.33966],[24.11654,121.33993],[24.11642,121.3402],[24.11622,121.34041],[24.11614,121.34063],[24.11593,121.34081],[24.11573,121.34098],[24.11569,121.3412],[24.11554,121.3414],[24.11557,121.34165],[24.11554,121.34179],[24.11547,121.34199],[24.11534,121.34221],[24.11514,121.34238],[24.11531,121.34258],[24.11549,121.34281],[24.1156,121.34308],[24.11572,121.34335],[24.1159,121.34358],[24.11609,121.34377],[24.11623,121.34402],[24.11645,121.34418],[24.11665,121.34439],[24.11687,121.34456],[24.11703,121.34483],[24.11719,121.34509],[24.11744,121.34533],[24.11748,121.34551],[24.11756,121.34571],[24.11772,121.34586],[24.11786,121.34571],[24.11805,121.34592],[24.11818,121.34618],[24.11833,121.34636],[24.11827,121.34652],[24.11833,121.34672],[24.11828,121.34698],[24.1182,121.34725],[24.11809,121.34744],[24.11791,121.34765],[24.1179,121.34789],[24.11771,121.34815],[24.11762,121.34837],[24.11762,121.34851],[24.11753,121.34848],[24.11748,121.34853],[24.11725,121.34869],[24.11727,121.34901],[24.11734,121.3493],[24.11738,121.3496],[24.11747,121.34985],[24.11758,121.35007],[24.11744,121.35023],[24.11721,121.35042],[24.11705,121.3507],[24.11688,121.35094],[24.11674,121.35118],[24.11671,121.35148],[24.11659,121.35174],[24.1164,121.35197],[24.11619,121.35216],[24.11598,121.35233],[24.11583,121.35247],[24.11562,121.35268],[24.11553,121.35292],[24.11527,121.35309],[24.11505,121.35328],[24.11483,121.35341],[24.11456,121.35351],[24.11426,121.35352],[24.11399,121.35357],[24.1136,121.35374],[24.11328,121.35389],[24.11298,121.35413],[24.11271,121.35426],[24.1125,121.35445],[24.1122,121.35477],[24.11203,121.3551],[24.11177,121.35527],[24.11155,121.35553],[24.11123,121.35565],[24.11092,121.35571],[24.11062,121.3558],[24.11043,121.35602],[24.11048,121.35625],[24.11025,121.35642],[24.11001,121.35659],[24.1097,121.35679],[24.10944,121.35702],[24.10935,121.35737],[24.10936,121.3578],[24.10943,121.35831],[24.10946,121.35878],[24.1094,121.35901],[24.10914,121.35935],[24.10902,121.35965],[24.10893,121.35998],[24.10878,121.36028],[24.10865,121.3607],[24.1085,121.36122],[24.10833,121.36176],[24.10831,121.36224],[24.10808,121.36252],[24.10791,121.36276],[24.10784,121.36307],[24.1081,121.36317],[24.10849,121.36321],[24.10889,121.3632],[24.1092,121.36317],[24.1095,121.36323],[24.10955,121.36359],[24.10933,121.36391],[24.10906,121.36409],[24.10875,121.36433],[24.10848,121.36469],[24.1081,121.3649],[24.10769,121.36498],[24.10728,121.36506],[24.10698,121.3651],[24.10666,121.36514],[24.10637,121.36514],[24.10609,121.36526],[24.10574,121.36552],[24.10546,121.36582],[24.10513,121.36614],[24.10488,121.36649],[24.10477,121.36694],[24.10495,121.36723],[24.10506,121.36761],[24.10491,121.36806],[24.10484,121.36847],[24.10485,121.369],[24.10477,121.36939],[24.10476,121.36985],[24.10475,121.37026],[24.10481,121.37078],[24.10497,121.37117],[24.10521,121.37141],[24.10536,121.37173],[24.10558,121.3719],[24.10563,121.37227],[24.10583,121.37257],[24.10604,121.37286]]},{"c":"#5cc49a","pts":[[24.10626,121.3731],[24.10617,121.37334],[24.10613,121.37377],[24.10614,121.37413],[24.10607,121.3745],[24.10571,121.37463],[24.10533,121.37478],[24.105,121.3749],[24.1047,121.37502],[24.10441,121.37511],[24.10411,121.37521],[24.10384,121.37555],[24.10361,121.37571],[24.10365,121.37567],[24.10386,121.37587],[24.10379,121.37625],[24.10372,121.37664],[24.10359,121.37694],[24.10339,121.37719],[24.10327,121.37748],[24.10311,121.37775],[24.10305,121.37809],[24.10301,121.37834],[24.10297,121.37871],[24.103,121.37903],[24.10323,121.37918],[24.10349,121.37912],[24.10376,121.37923],[24.10395,121.3794],[24.10411,121.37963],[24.10442,121.37984],[24.10433,121.38008],[24.10444,121.3803],[24.10458,121.38046],[24.10472,121.3807],[24.1048,121.38093],[24.10473,121.38097],[24.10477,121.38113],[24.1046,121.38137],[24.10455,121.38167],[24.10447,121.38201],[24.10454,121.3823],[24.10459,121.38257],[24.10468,121.38285],[24.1046,121.38312],[24.10455,121.38334],[24.10458,121.38365],[24.1048,121.38381],[24.10491,121.38406],[24.10506,121.38431],[24.10522,121.38454],[24.10534,121.38481],[24.10553,121.38508],[24.10555,121.38538],[24.10533,121.38571],[24.10546,121.3857],[24.10531,121.38577],[24.10524,121.3859],[24.10523,121.38607],[24.10532,121.38621],[24.10518,121.38644],[24.10502,121.3867],[24.10483,121.38693],[24.1046,121.38708],[24.10446,121.38732],[24.10429,121.3875],[24.10431,121.38773],[24.10431,121.38801],[24.10446,121.38823],[24.1047,121.38838],[24.10474,121.38841],[24.10469,121.38857],[24.10474,121.38885],[24.10483,121.38913],[24.10492,121.38939],[24.10515,121.38958],[24.10535,121.38975],[24.10554,121.38997],[24.10567,121.39023],[24.10586,121.39046],[24.10586,121.39072],[24.10606,121.39095],[24.10592,121.39121],[24.10586,121.3915],[24.10581,121.39178],[24.1056,121.39199],[24.10543,121.39216],[24.10526,121.39235],[24.10518,121.39264],[24.10509,121.3929],[24.10512,121.39322],[24.10521,121.3934],[24.10505,121.39362],[24.10486,121.39382],[24.10484,121.39399],[24.10485,121.39401],[24.1048,121.39388],[24.10468,121.39408],[24.10465,121.3943],[24.10453,121.39454],[24.10438,121.3948],[24.10451,121.39507],[24.10443,121.39501],[24.10439,121.39517],[24.10447,121.39541],[24.10443,121.39566],[24.10445,121.39593],[24.10462,121.39614],[24.10473,121.39642],[24.1048,121.39671],[24.10477,121.39696],[24.10478,121.39725],[24.10468,121.39746],[24.10472,121.39759],[24.10468,121.39772],[24.10469,121.39785],[24.1046,121.39789],[24.10457,121.3981],[24.10456,121.39801],[24.10457,121.39803],[24.10456,121.39811],[24.10444,121.3982],[24.1044,121.39832],[24.10448,121.39856],[24.10441,121.39882],[24.10442,121.39893],[24.10461,121.3991],[24.10476,121.39921],[24.10485,121.3993],[24.10502,121.39953],[24.10504,121.3998],[24.1052,121.39999],[24.10517,121.40025],[24.10506,121.40052],[24.10496,121.40079],[24.10479,121.40102],[24.10474,121.40111],[24.10467,121.40129],[24.10456,121.40156],[24.10452,121.40185],[24.10436,121.40195],[24.10436,121.40193],[24.10442,121.40192],[24.10434,121.402],[24.10423,121.40206],[24.10423,121.40215],[24.10408,121.40243],[24.10386,121.40253],[24.1036,121.4026],[24.10363,121.40292],[24.1036,121.40301],[24.10349,121.40328],[24.10333,121.40333],[24.10335,121.40331],[24.10343,121.40346],[24.10353,121.40368],[24.10353,121.40387],[24.10341,121.4041],[24.10327,121.40426],[24.10324,121.40455],[24.10321,121.40479],[24.10297,121.40492],[24.10272,121.40511],[24.10252,121.40532],[24.10231,121.40549],[24.10218,121.40563],[24.10215,121.4057],[24.10215,121.4059],[24.10209,121.40607],[24.10212,121.40637],[24.10218,121.40661],[24.10212,121.40682],[24.10204,121.40698],[24.10205,121.40694],[24.10197,121.40703],[24.1019,121.40709],[24.10203,121.40719],[24.10199,121.40733],[24.10203,121.40748],[24.102,121.40769],[24.10184,121.40788],[24.1018,121.40811],[24.10184,121.40827],[24.10176,121.40844],[24.1016,121.40867],[24.10162,121.4089],[24.10141,121.40904],[24.10124,121.40922],[24.10115,121.40946],[24.10099,121.40966],[24.1009,121.40996],[24.10072,121.41016],[24.10084,121.41029],[24.10082,121.41048],[24.1007,121.41068],[24.10048,121.41074],[24.10021,121.41082],[24.09994,121.41082],[24.09968,121.41084],[24.09949,121.41092],[24.09928,121.41101],[24.09904,121.41119],[24.09875,121.41127],[24.09858,121.41151],[24.09841,121.41173],[24.09816,121.41185],[24.09801,121.41188],[24.09772,121.41193],[24.09751,121.41198],[24.09726,121.41205],[24.09708,121.41227],[24.09691,121.41248],[24.09673,121.41254],[24.09659,121.41251],[24.09634,121.41253],[24.09604,121.4126],[24.09583,121.41272],[24.0956,121.41289],[24.09536,121.41301],[24.09524,121.41328],[24.0951,121.41343],[24.09505,121.41366],[24.09487,121.41383],[24.09488,121.41387],[24.09481,121.41414],[24.09463,121.41427],[24.09466,121.41442],[24.09447,121.41467],[24.0944,121.41479],[24.09418,121.41491],[24.09403,121.41502],[24.09381,121.41514],[24.09355,121.41525],[24.09351,121.41544],[24.0935,121.41554],[24.09339,121.41565],[24.09321,121.41586],[24.09293,121.41593],[24.09264,121.41604],[24.09245,121.41626],[24.09242,121.41634],[24.09233,121.41645],[24.09221,121.41666],[24.09207,121.41689],[24.09195,121.41712],[24.09197,121.41723],[24.09191,121.41749],[24.09192,121.4177],[24.09189,121.418],[24.09191,121.41825],[24.09191,121.41856],[24.0918,121.41881],[24.09174,121.41893],[24.0916,121.41913],[24.09131,121.41918],[24.09105,121.41919],[24.09078,121.41924],[24.09054,121.41935],[24.09053,121.41958],[24.09043,121.41977],[24.09035,121.41992],[24.09008,121.41994],[24.08978,121.42002],[24.08953,121.42008],[24.08937,121.41994],[24.08938,121.4198],[24.08936,121.41985],[24.08936,121.41952],[24.08919,121.41937],[24.08891,121.4193],[24.08866,121.41921],[24.08844,121.41936],[24.08823,121.4194],[24.08801,121.41947],[24.08772,121.41944],[24.0875,121.41938],[24.08732,121.41915],[24.08707,121.41908],[24.08692,121.41905],[24.08666,121.41893],[24.08653,121.41881],[24.08645,121.4186],[24.0863,121.41845],[24.08629,121.41834],[24.08606,121.41843],[24.08599,121.41833],[24.08579,121.41843],[24.08564,121.41832],[24.08541,121.41846],[24.08524,121.41867],[24.085,121.41872],[24.08476,121.41859],[24.0845,121.41867],[24.08423,121.41877],[24.08398,121.41868],[24.08381,121.41869],[24.08365,121.41865],[24.08348,121.41864],[24.08329,121.4187],[24.08302,121.41864],[24.08282,121.41851],[24.08253,121.41846],[24.08231,121.41868],[24.08203,121.41881],[24.08169,121.41896],[24.08137,121.4193],[24.08104,121.41951],[24.0807,121.41962],[24.08047,121.41981],[24.0802,121.42003],[24.07992,121.42016],[24.07967,121.42033],[24.07939,121.42064],[24.07923,121.42089],[24.07909,121.42097],[24.07918,121.42094],[24.07934,121.42072],[24.0797,121.42032],[24.07995,121.42015],[24.08023,121.42006],[24.08045,121.41986],[24.08068,121.41968],[24.08094,121.41958],[24.08123,121.41942],[24.08153,121.41918],[24.08189,121.41888],[24.08221,121.41873],[24.08244,121.41851],[24.08274,121.41847],[24.08301,121.41858],[24.08326,121.41871],[24.08344,121.41863],[24.08358,121.41868],[24.08384,121.41869],[24.08407,121.41872],[24.0843,121.41878],[24.08459,121.41868],[24.08485,121.41866],[24.08509,121.41875],[24.08534,121.41862],[24.0855,121.41837],[24.08575,121.4184],[24.086,121.41842],[24.08622,121.41838],[24.08646,121.41845],[24.08654,121.41874],[24.08668,121.41892],[24.08695,121.41902],[24.08722,121.4191],[24.08745,121.41926],[24.08769,121.41943],[24.08799,121.41948],[24.08831,121.41943],[24.08862,121.41919],[24.0889,121.41929],[24.08924,121.41944],[24.08939,121.41962],[24.08937,121.41978],[24.08937,121.41981],[24.08941,121.4198],[24.08937,121.41978],[24.08935,121.4198],[24.08949,121.41981],[24.08939,121.4198],[24.08941,121.41983],[24.0894,121.41982],[24.0894,121.41972],[24.0893,121.41992],[24.08949,121.42009],[24.08971,121.42028],[24.08991,121.42045],[24.09017,121.42057],[24.09043,121.42065],[24.09067,121.42081],[24.09091,121.42099],[24.09116,121.42093],[24.0914,121.42087],[24.09167,121.42086],[24.09193,121.42087],[24.09212,121.42107],[24.09224,121.42121],[24.0923,121.4212],[24.09243,121.42153],[24.09232,121.42182],[24.09233,121.4221],[24.09229,121.4224],[24.09225,121.42272],[24.0922,121.42292],[24.09226,121.42309],[24.09243,121.4233],[24.09238,121.42353],[24.09219,121.42374],[24.09216,121.42406],[24.09226,121.42428],[24.09248,121.42443],[24.09255,121.4247],[24.09279,121.42474],[24.09294,121.42502],[24.09305,121.42531],[24.09307,121.42562],[24.09318,121.42594],[24.0934,121.426],[24.09348,121.4263],[24.09351,121.42655],[24.0935,121.4267],[24.09347,121.42659],[24.09347,121.42673],[24.09346,121.42658],[24.09355,121.42665],[24.09342,121.42693],[24.09344,121.42713],[24.0936,121.42728],[24.0938,121.42748],[24.09403,121.42763],[24.09425,121.42784],[24.09447,121.42799],[24.09473,121.42808],[24.09499,121.42811],[24.0952,121.42799],[24.09529,121.42778],[24.09541,121.4277],[24.09557,121.42748],[24.09584,121.42742],[24.09609,121.42753],[24.09633,121.42764],[24.09664,121.42772],[24.0969,121.4278],[24.09715,121.42792],[24.09743,121.42792],[24.09763,121.42796],[24.0978,121.42821],[24.09802,121.42842],[24.09819,121.4286],[24.09837,121.42873],[24.09864,121.42872],[24.09889,121.42872],[24.0991,121.42895],[24.09936,121.42887],[24.09958,121.42882],[24.0998,121.42897],[24.10008,121.42916],[24.10011,121.42937],[24.10027,121.42933],[24.1005,121.42921],[24.10071,121.42906],[24.10072,121.42891],[24.10093,121.42883],[24.10108,121.42862],[24.10125,121.42844],[24.10148,121.42825],[24.10175,121.42838],[24.102,121.42857],[24.10223,121.42871],[24.10238,121.42885],[24.10262,121.429],[24.10288,121.42911],[24.10315,121.42908],[24.10342,121.42905],[24.10356,121.42915],[24.1038,121.42925],[24.10408,121.42936],[24.1043,121.42959],[24.10452,121.42962],[24.10478,121.42958],[24.10484,121.42951],[24.10492,121.42951],[24.10501,121.42931],[24.10493,121.42932],[24.10488,121.42948],[24.10473,121.42955],[24.10482,121.42952],[24.10471,121.42959],[24.10481,121.42953],[24.10479,121.42947],[24.1048,121.42959],[24.10492,121.42927],[24.10479,121.42954],[24.10483,121.42954],[24.10476,121.42954],[24.10471,121.4295],[24.10471,121.42959],[24.10472,121.42944],[24.10474,121.4295],[24.10468,121.42955],[24.10471,121.42951],[24.10476,121.42957],[24.10471,121.42952],[24.10487,121.42955],[24.10478,121.42955]]},{"c":"#e2c87a","pts":[[24.10495,121.42948],[24.10503,121.4295],[24.10501,121.42939],[24.10502,121.4293],[24.10492,121.42952],[24.10492,121.42963],[24.1051,121.42974],[24.10526,121.42997],[24.10549,121.43004],[24.10566,121.43026],[24.10597,121.43024],[24.10619,121.4303],[24.1064,121.43044],[24.10646,121.43069],[24.10662,121.43084],[24.10678,121.43086],[24.10704,121.43099],[24.1072,121.43122],[24.10733,121.43151],[24.10755,121.43171],[24.10772,121.43202],[24.10795,121.43218],[24.10821,121.43227],[24.10833,121.43249],[24.10848,121.43261],[24.10866,121.43285],[24.10888,121.43297],[24.1091,121.43319],[24.10919,121.4332],[24.1094,121.43342],[24.10955,121.43368],[24.1096,121.43396],[24.10951,121.43424],[24.10945,121.43449],[24.10935,121.43473],[24.10919,121.43488],[24.10899,121.435],[24.10917,121.4353],[24.10938,121.43549],[24.10953,121.43575],[24.10956,121.43602],[24.10961,121.43623],[24.10979,121.43643],[24.10983,121.43664],[24.10999,121.43689],[24.11016,121.43718],[24.11037,121.43743],[24.11063,121.43757],[24.11089,121.43766],[24.11119,121.43774],[24.11141,121.438],[24.1116,121.43821],[24.11191,121.43828],[24.11215,121.43847],[24.11242,121.43865],[24.11265,121.43885],[24.11284,121.43894],[24.11308,121.43887],[24.11327,121.43914],[24.11352,121.43926],[24.11372,121.43929],[24.11399,121.43938],[24.11416,121.43957],[24.11425,121.4397],[24.11427,121.43967],[24.1143,121.43966],[24.1142,121.43966],[24.11429,121.43988],[24.11426,121.44007],[24.11435,121.44016],[24.11455,121.44032],[24.11468,121.44046],[24.11492,121.44048],[24.11506,121.44047],[24.11524,121.44066],[24.11548,121.44075],[24.11567,121.44095],[24.11589,121.44107],[24.1161,121.44123],[24.11628,121.44132],[24.11645,121.44155],[24.11662,121.44176],[24.11671,121.44186],[24.11687,121.44191],[24.11711,121.44199],[24.11739,121.44204],[24.11762,121.44219],[24.11785,121.44231],[24.11805,121.44245],[24.11828,121.44263],[24.11854,121.44279],[24.11879,121.44292],[24.11895,121.44304],[24.1192,121.44303],[24.1194,121.44317],[24.11954,121.44341],[24.11958,121.44358],[24.11978,121.44377],[24.11989,121.44405],[24.12001,121.44432],[24.12022,121.44449],[24.12045,121.44456],[24.12071,121.44467],[24.12096,121.44477],[24.12123,121.44471],[24.12149,121.44469],[24.12166,121.44492],[24.12194,121.44496],[24.12221,121.44502],[24.12234,121.44516],[24.12255,121.44533],[24.12272,121.44557],[24.12288,121.44566],[24.12313,121.44564],[24.12339,121.44575],[24.12364,121.44581],[24.12389,121.44587],[24.12415,121.4458],[24.12442,121.44573],[24.12468,121.44575],[24.12488,121.44572],[24.12506,121.44577],[24.12536,121.44579],[24.12559,121.44595],[24.12558,121.44618],[24.12549,121.44644],[24.12542,121.44673],[24.12539,121.44696],[24.12534,121.44699],[24.1254,121.44723],[24.12556,121.44747],[24.1257,121.44767],[24.1257,121.44776],[24.1258,121.44806],[24.12581,121.44831],[24.12604,121.44825],[24.12632,121.4483],[24.12649,121.44851],[24.12655,121.4488],[24.12661,121.4491],[24.12665,121.44934],[24.1264,121.44948],[24.12627,121.44965],[24.1261,121.44988],[24.12594,121.45006],[24.12586,121.45028],[24.12576,121.4506],[24.12581,121.45091],[24.12589,121.4512],[24.12602,121.45147],[24.12614,121.45173],[24.12625,121.45176],[24.12621,121.45178],[24.1262,121.4517],[24.12618,121.45171],[24.12614,121.45199],[24.12618,121.45229],[24.12641,121.45259],[24.1266,121.45292],[24.12681,121.45325],[24.12677,121.45361],[24.12683,121.45388],[24.12698,121.45413],[24.12693,121.4542],[24.12697,121.45422],[24.127,121.45423],[24.12699,121.45438],[24.1271,121.45464],[24.12718,121.45491],[24.12687,121.45502],[24.12656,121.45521],[24.12622,121.45537],[24.12593,121.45539],[24.12566,121.45555],[24.12539,121.45579],[24.12515,121.45597],[24.12491,121.45607],[24.12463,121.45614],[24.12442,121.45633],[24.12427,121.45656],[24.12414,121.45678],[24.12398,121.45706],[24.12379,121.45727],[24.12359,121.45753],[24.12345,121.4578],[24.12325,121.45797],[24.12295,121.45803],[24.12259,121.458],[24.12221,121.45797],[24.12186,121.45792],[24.12157,121.4579],[24.12133,121.45802],[24.12108,121.45817],[24.12085,121.45834],[24.12076,121.45862],[24.12063,121.45889],[24.12044,121.45902],[24.12023,121.4592],[24.12003,121.45935],[24.11987,121.45958],[24.11962,121.45955],[24.11936,121.45963],[24.11912,121.45971],[24.11887,121.45983],[24.11869,121.46007],[24.11852,121.46029],[24.1185,121.46061],[24.11842,121.46091],[24.11822,121.4611],[24.11818,121.4614],[24.11799,121.4616],[24.11795,121.4619],[24.11796,121.46219],[24.11798,121.46249],[24.11808,121.46277],[24.11809,121.46308],[24.11802,121.46321],[24.11797,121.46329],[24.11767,121.46325],[24.11741,121.4632],[24.11726,121.46296],[24.11697,121.463],[24.11671,121.46287],[24.11639,121.46279],[24.11612,121.46266],[24.11591,121.46248],[24.11573,121.46226],[24.1155,121.4621],[24.11525,121.46198],[24.11504,121.46193],[24.1148,121.46175],[24.11468,121.46149],[24.1145,121.46138],[24.11424,121.46121],[24.11403,121.461],[24.11378,121.46091],[24.1135,121.46087],[24.11322,121.46084],[24.11298,121.46092],[24.11272,121.46098],[24.11248,121.46114],[24.11222,121.46123],[24.11199,121.46127],[24.1118,121.46124],[24.11159,121.46131],[24.11135,121.46122],[24.11122,121.46137],[24.11095,121.46144],[24.11072,121.46161],[24.11044,121.46173],[24.11018,121.46182],[24.10995,121.46198],[24.10968,121.46204],[24.10945,121.4622],[24.10918,121.46233],[24.1089,121.46239],[24.10866,121.46255],[24.10842,121.46256],[24.10815,121.46255],[24.10792,121.4624],[24.10767,121.46253],[24.10745,121.46268],[24.10728,121.46286],[24.10702,121.46288],[24.10691,121.46308],[24.10678,121.46331],[24.10665,121.46346],[24.10644,121.46356],[24.10626,121.4638],[24.10602,121.46392],[24.10576,121.46403],[24.10549,121.46413],[24.10524,121.46421],[24.10502,121.46436],[24.10475,121.46443],[24.10449,121.46457],[24.10422,121.46462],[24.10393,121.46466],[24.10364,121.46471],[24.10341,121.46489],[24.10314,121.46504],[24.1029,121.46504],[24.10263,121.46506],[24.10236,121.46512],[24.10219,121.46535],[24.10192,121.46546],[24.10165,121.46543],[24.1014,121.46555],[24.10118,121.46572],[24.10101,121.46596],[24.10075,121.46606],[24.10048,121.46623],[24.10035,121.46642],[24.10013,121.46645],[24.09986,121.46641],[24.09961,121.46657],[24.09952,121.46659],[24.09954,121.46664],[24.09959,121.46654],[24.09953,121.46657],[24.09977,121.46645],[24.10006,121.46642],[24.10035,121.4664],[24.10055,121.46625],[24.10093,121.46607],[24.10116,121.46582],[24.10141,121.46558],[24.10172,121.46545],[24.10205,121.46546],[24.10231,121.46533],[24.10245,121.46506],[24.10276,121.46507],[24.10308,121.46503],[24.10341,121.46497],[24.10372,121.46472],[24.10409,121.46466],[24.10444,121.46461],[24.10483,121.46453],[24.10509,121.46438],[24.10534,121.46423],[24.10561,121.4641],[24.10591,121.46401],[24.10623,121.46391],[24.10649,121.46366],[24.10675,121.46344],[24.10692,121.4632],[24.10705,121.46292],[24.10735,121.46282],[24.10761,121.46263],[24.10789,121.46244],[24.10813,121.46252],[24.10837,121.46256],[24.10865,121.46255],[24.10892,121.46241],[24.10922,121.46235],[24.10951,121.46223],[24.10976,121.46207],[24.11003,121.462],[24.11025,121.46183],[24.11055,121.46173],[24.11078,121.46162],[24.11106,121.46149],[24.11131,121.46129],[24.11137,121.46121],[24.11151,121.46124],[24.11174,121.46122],[24.11198,121.46124],[24.11228,121.46126],[24.11256,121.4612],[24.1128,121.46109],[24.11305,121.46096],[24.11332,121.46089],[24.11359,121.46088],[24.11387,121.46096],[24.11412,121.46108],[24.11434,121.46126],[24.11458,121.46139],[24.11476,121.46159],[24.11492,121.46183],[24.11517,121.46196],[24.11546,121.46202],[24.1157,121.4622],[24.11586,121.46244],[24.1161,121.46261],[24.11637,121.46277],[24.11665,121.46289],[24.11692,121.46297],[24.11716,121.463],[24.11736,121.4631],[24.11757,121.46329],[24.11782,121.4633],[24.1181,121.46333],[24.11799,121.46343],[24.11795,121.46367],[24.11782,121.46379],[24.11774,121.46395],[24.1177,121.46408],[24.1177,121.4643],[24.11769,121.46447],[24.11766,121.46466],[24.11769,121.46477],[24.11768,121.465],[24.11773,121.46528],[24.11791,121.46545],[24.11805,121.46571],[24.11822,121.46595],[24.11835,121.46614],[24.11853,121.46638],[24.11868,121.46661],[24.11881,121.46686],[24.11892,121.46709],[24.11894,121.46725],[24.11913,121.46748],[24.11929,121.46765],[24.11948,121.46784],[24.11972,121.46772],[24.11991,121.46779],[24.12014,121.46767],[24.1204,121.46765],[24.12065,121.46763],[24.12093,121.46756],[24.1211,121.4674],[24.12135,121.46734],[24.1216,121.46719],[24.1219,121.46718],[24.12216,121.46712],[24.12242,121.46715],[24.1227,121.46721],[24.12299,121.46716],[24.12328,121.46721],[24.12361,121.46725],[24.1239,121.46723],[24.12415,121.46707],[24.12444,121.46707],[24.12471,121.46718],[24.12501,121.46732],[24.12532,121.4673],[24.12563,121.46733],[24.12597,121.46733],[24.12624,121.46726],[24.12652,121.46719],[24.1268,121.46722],[24.12709,121.46733],[24.12734,121.46743],[24.12762,121.46743],[24.12792,121.46741],[24.12812,121.46753],[24.12807,121.46771],[24.12825,121.46786],[24.12829,121.46776],[24.12848,121.46779],[24.12851,121.46785],[24.12849,121.46784],[24.12852,121.46779],[24.12856,121.46782],[24.1285,121.46789],[24.12855,121.46791],[24.12853,121.46802],[24.12813,121.46838],[24.12759,121.4684],[24.12721,121.46841],[24.12674,121.46841],[24.12687,121.46842],[24.12692,121.4685],[24.12691,121.46844],[24.12692,121.46839],[24.12681,121.46842],[24.12682,121.46852],[24.12681,121.46842],[24.1268,121.46837],[24.12682,121.46847],[24.12692,121.46843],[24.12681,121.46849],[24.1268,121.46842],[24.12677,121.46858],[24.12689,121.46846],[24.12681,121.46846],[24.12687,121.4684],[24.12684,121.46836],[24.12682,121.46833],[24.12668,121.46854],[24.12624,121.46868],[24.12593,121.46882],[24.12557,121.46887],[24.12522,121.46878],[24.12529,121.46918],[24.12501,121.46937],[24.12486,121.46951],[24.12467,121.46948],[24.12471,121.46936],[24.125,121.46981],[24.12523,121.46996],[24.1255,121.47004],[24.12574,121.47024],[24.126,121.47044],[24.1261,121.47098],[24.12619,121.47131],[24.12641,121.47163],[24.1268,121.47178],[24.12694,121.47202],[24.12672,121.47228],[24.12652,121.47249],[24.12648,121.47283],[24.12615,121.47299],[24.12589,121.47325],[24.12572,121.47349],[24.12537,121.47372],[24.1249,121.47379],[24.12443,121.47361],[24.12414,121.47404],[24.12391,121.47412],[24.12345,121.47441],[24.12314,121.47467],[24.12277,121.47482],[24.12235,121.47494],[24.12219,121.47514],[24.12197,121.47524],[24.12184,121.47549],[24.12173,121.47592],[24.12193,121.47625],[24.12222,121.47677],[24.12218,121.4771],[24.12216,121.47757],[24.12265,121.47783],[24.12295,121.47837],[24.12326,121.47864],[24.12353,121.47898],[24.12401,121.47933],[24.12448,121.47952],[24.12478,121.47968]]},{"c":"#e07050","pts":[[24.12478,121.47968],[24.12498,121.47983],[24.1254,121.48012],[24.12578,121.48047],[24.12622,121.48071],[24.12673,121.48079],[24.12704,121.48141],[24.12756,121.48159],[24.12764,121.48198],[24.1273,121.48237],[24.12703,121.48268],[24.12686,121.48301],[24.12701,121.4833],[24.12718,121.48382],[24.12759,121.48413],[24.12815,121.4842],[24.12861,121.48438],[24.12862,121.48478],[24.12865,121.4848],[24.12862,121.48484],[24.12854,121.48516],[24.12841,121.48548],[24.12857,121.48558],[24.12868,121.48571],[24.12863,121.48603],[24.12873,121.48645],[24.12882,121.48689],[24.12904,121.48734],[24.12913,121.48746],[24.12928,121.48781],[24.12954,121.48805],[24.12992,121.488],[24.13037,121.48797],[24.13066,121.48828],[24.13056,121.48873],[24.13056,121.48913],[24.13047,121.48944],[24.13058,121.48992],[24.13026,121.49031],[24.12992,121.49071],[24.12961,121.49097],[24.12982,121.49111],[24.1302,121.49125],[24.13059,121.49142],[24.13102,121.49153],[24.1314,121.49175],[24.13132,121.49224],[24.1313,121.49254],[24.13135,121.49283],[24.13127,121.49324],[24.13106,121.49357],[24.13073,121.49396],[24.13048,121.49436],[24.13087,121.49446],[24.13124,121.49458],[24.13169,121.49482],[24.13196,121.49512],[24.13196,121.49553],[24.13232,121.49554],[24.13274,121.49537],[24.13291,121.49496],[24.13329,121.49497],[24.13339,121.49542],[24.13343,121.49589],[24.13342,121.49624],[24.13332,121.49663],[24.13327,121.49666],[24.13348,121.49683],[24.1337,121.49696],[24.13397,121.49703],[24.13408,121.49715],[24.13415,121.49734],[24.13432,121.49753],[24.13446,121.49784],[24.13465,121.49798],[24.13489,121.49818],[24.13505,121.49838],[24.13529,121.49849],[24.1354,121.49877],[24.13559,121.49898],[24.13565,121.49923],[24.13585,121.49934],[24.13585,121.49931],[24.13581,121.49932],[24.13576,121.49924],[24.13587,121.49923],[24.13579,121.49931],[24.1358,121.49927],[24.13615,121.49935],[24.13647,121.49964],[24.13681,121.49962],[24.13716,121.4997],[24.13745,121.4998],[24.13778,121.49985],[24.13808,121.49981],[24.13839,121.49972],[24.13871,121.49965],[24.13898,121.49972],[24.13929,121.49966],[24.13957,121.49974],[24.13986,121.49974],[24.14016,121.49975],[24.1405,121.49968],[24.14088,121.49955],[24.14122,121.49944],[24.14144,121.49934],[24.1417,121.49938],[24.142,121.49932],[24.14223,121.49937],[24.14246,121.49929],[24.14269,121.49918],[24.14293,121.49908],[24.14325,121.49908],[24.14361,121.49905],[24.14385,121.49895],[24.14385,121.49891],[24.14411,121.49869],[24.14433,121.49839],[24.14455,121.49815],[24.14471,121.49787],[24.14489,121.49757],[24.14508,121.49723],[24.145,121.49684],[24.145,121.49657],[24.14518,121.49629],[24.14546,121.49605],[24.14571,121.49595],[24.14597,121.4959],[24.14601,121.49595],[24.14575,121.49593],[24.14547,121.49609],[24.14518,121.49636],[24.14504,121.49664],[24.14508,121.49695],[24.14503,121.4974],[24.14481,121.49775],[24.14462,121.49808],[24.1444,121.49842],[24.14408,121.49873],[24.1439,121.49892],[24.14388,121.49915],[24.14385,121.49941],[24.14378,121.49973],[24.14388,121.50008],[24.14399,121.50038],[24.14425,121.50074],[24.1445,121.50112],[24.14455,121.50143],[24.14458,121.50161],[24.14442,121.50186],[24.14441,121.50213],[24.14428,121.50225],[24.14413,121.5024],[24.14394,121.50253],[24.14381,121.50266],[24.14375,121.50296],[24.14377,121.50326],[24.14373,121.50345],[24.14377,121.50376],[24.14372,121.50406],[24.14375,121.50435],[24.14376,121.50463],[24.14355,121.50465],[24.14336,121.5047],[24.14331,121.5048],[24.14323,121.50502],[24.14327,121.50506],[24.14305,121.5052],[24.1429,121.50526],[24.14274,121.50552],[24.14275,121.50577],[24.14281,121.50588],[24.1426,121.50599],[24.14259,121.50624],[24.14257,121.50653],[24.14244,121.50678],[24.1424,121.50703],[24.14247,121.50733],[24.14227,121.50742],[24.1423,121.50755],[24.14218,121.50755],[24.14204,121.50755],[24.14192,121.50778],[24.14173,121.5079],[24.14158,121.50802],[24.14132,121.508],[24.14109,121.50783],[24.14092,121.50764],[24.14073,121.50755],[24.14072,121.50762],[24.14079,121.50788],[24.14082,121.5079],[24.14092,121.50817],[24.14101,121.50836],[24.14106,121.50859],[24.14105,121.5087],[24.14097,121.50872],[24.1408,121.50868],[24.14083,121.50894],[24.1407,121.50905],[24.14056,121.50926],[24.14059,121.5095],[24.14071,121.50951],[24.14095,121.50966],[24.14116,121.50976],[24.1413,121.50996],[24.14131,121.51024],[24.14138,121.51042],[24.14134,121.51072],[24.14141,121.51095],[24.1416,121.51117],[24.14174,121.5114],[24.14175,121.51166],[24.14172,121.5118],[24.14148,121.51175],[24.14157,121.51201],[24.14182,121.51216],[24.14193,121.51233],[24.14196,121.51252],[24.14193,121.51281],[24.14186,121.51311],[24.14188,121.51337],[24.1419,121.51367],[24.14177,121.5139],[24.14176,121.51416],[24.14188,121.51426],[24.14192,121.51422],[24.14194,121.51435],[24.1419,121.51431],[24.14196,121.51422],[24.14182,121.51425],[24.1417,121.51436],[24.14154,121.5146],[24.14141,121.51485],[24.14136,121.51508],[24.14143,121.51535],[24.14145,121.51566],[24.14138,121.51593],[24.14125,121.5162],[24.14111,121.51644],[24.14107,121.51675],[24.14093,121.51695],[24.14084,121.51696],[24.14095,121.51713],[24.14126,121.51707],[24.1415,121.51694],[24.14173,121.5167],[24.14202,121.51645],[24.14225,121.51603],[24.14256,121.51576],[24.14291,121.51569],[24.14335,121.51562],[24.14353,121.51523],[24.14363,121.51482],[24.14387,121.51451],[24.14401,121.51461],[24.1444,121.51453],[24.14466,121.51449],[24.14495,121.51467],[24.14524,121.51493],[24.14554,121.51475],[24.14592,121.51457],[24.14612,121.51465],[24.14646,121.51473],[24.14683,121.51473],[24.14707,121.5145],[24.14733,121.5143],[24.14765,121.5141],[24.14808,121.51408],[24.1484,121.51412],[24.14869,121.51408],[24.14898,121.51393],[24.14934,121.51355],[24.14969,121.51329],[24.14991,121.51312],[24.14962,121.51326],[24.14961,121.51316],[24.14943,121.51311],[24.14969,121.5134],[24.15007,121.51365],[24.15048,121.51384],[24.15068,121.51413],[24.15088,121.51446],[24.15118,121.51489],[24.15165,121.51485],[24.15196,121.51467],[24.15226,121.51469],[24.15266,121.51484],[24.15264,121.51493],[24.15275,121.51534],[24.15289,121.51565],[24.1532,121.51594],[24.15366,121.51586],[24.15405,121.51592],[24.15445,121.5161],[24.15478,121.51636],[24.15498,121.51634],[24.15518,121.51597],[24.15556,121.51582],[24.1556,121.51592],[24.15554,121.51589],[24.15555,121.51586],[24.15556,121.51586],[24.15563,121.51598],[24.1558,121.51627],[24.15605,121.51658],[24.15636,121.51677],[24.15662,121.51705],[24.15695,121.51721],[24.15715,121.51737],[24.15746,121.51758],[24.15781,121.51774],[24.15802,121.51771],[24.15814,121.51777],[24.15844,121.51787],[24.15855,121.51783],[24.15891,121.5179],[24.15924,121.51819],[24.15964,121.51838],[24.15996,121.51853],[24.16034,121.51859],[24.16077,121.51831],[24.16107,121.51796],[24.16148,121.51774],[24.16178,121.51774],[24.16212,121.5179],[24.16249,121.51808],[24.16279,121.51817],[24.16311,121.51832],[24.16328,121.51835],[24.16351,121.51848],[24.16359,121.51852],[24.16351,121.51844],[24.16355,121.51851],[24.16346,121.51844],[24.16334,121.51838],[24.16311,121.51824],[24.16287,121.51817],[24.16259,121.51805],[24.16228,121.51795],[24.16218,121.51791],[24.16215,121.51792],[24.16216,121.51792],[24.16207,121.51792],[24.16207,121.51783],[24.16244,121.51802],[24.16268,121.5181],[24.16305,121.51827],[24.16321,121.51831],[24.16343,121.51848],[24.1636,121.51849],[24.16383,121.51881],[24.16413,121.51924],[24.16441,121.51967],[24.16464,121.5196],[24.16461,121.51991],[24.16493,121.51978],[24.16517,121.51961],[24.16537,121.51943],[24.16563,121.51938],[24.16588,121.51937],[24.16597,121.51928],[24.16597,121.5191],[24.16617,121.51892],[24.16628,121.51884],[24.16655,121.51891],[24.16675,121.51909],[24.167,121.51919],[24.1672,121.51908],[24.1673,121.51902],[24.16747,121.51889],[24.16762,121.51881],[24.16784,121.5187],[24.16781,121.51848],[24.16776,121.51823],[24.16778,121.51821],[24.16791,121.51812],[24.16802,121.51795],[24.16803,121.51789],[24.16816,121.51804],[24.16831,121.51804],[24.1684,121.51793],[24.16866,121.51803],[24.16896,121.51814],[24.16909,121.51818],[24.16928,121.51811],[24.16956,121.51816],[24.16984,121.51831],[24.17013,121.51843],[24.1701,121.51813],[24.17037,121.51817],[24.1706,121.51808],[24.17091,121.51802],[24.17095,121.5177],[24.17109,121.51745],[24.17128,121.51742],[24.17141,121.51713],[24.17165,121.517],[24.17196,121.51698],[24.17202,121.5168],[24.17218,121.51663],[24.1725,121.51667],[24.17282,121.51676],[24.17303,121.51665],[24.17326,121.5167],[24.17348,121.51662],[24.17354,121.51637],[24.17372,121.51619],[24.17396,121.51608],[24.17413,121.51582],[24.17418,121.51572],[24.17422,121.51554],[24.17422,121.51526],[24.17438,121.51507],[24.17445,121.51489],[24.1746,121.51478],[24.17478,121.51454],[24.17458,121.51446],[24.17454,121.51435],[24.17456,121.5144],[24.17468,121.51426],[24.17481,121.51417],[24.1751,121.51409],[24.17512,121.51395],[24.17533,121.5138],[24.17552,121.51381],[24.17555,121.51377],[24.1756,121.51357],[24.17579,121.51369],[24.17579,121.51362],[24.17595,121.51359],[24.17615,121.51359],[24.17638,121.51372],[24.17631,121.51376],[24.17629,121.51372],[24.17654,121.51391],[24.17672,121.51429]]}];
+const CAMPS = [{"name": "松雪樓", "lat": 24.142, "lon": 121.2846, "ele": 3128, "day": "START", "col": "#c4d8e2"}, {"name": "黑水塘山屋", "lat": 24.1206, "lon": 121.3119, "ele": 2725, "day": "DAY 0", "col": "#b8aedc"}, {"name": "盤石中峰營地", "lat": 24.1063, "lon": 121.3731, "ele": 3112, "day": "DAY 1", "col": "#6eb8d4"}, {"name": "平安池營地", "lat": 24.1049, "lon": 121.4295, "ele": 2777, "day": "DAY 2", "col": "#5cc49a"}, {"name": "9K 工寮", "lat": 24.1248, "lon": 121.4797, "ele": 2300, "day": "DAY 3", "col": "#e2c87a"}, {"name": "岳王亭", "lat": 24.1767, "lon": 121.5144, "ele": 397, "day": "FINISH", "col": "#e07050"}];
+const PEAKS = [{"name": "奇萊北峰 3595m", "lat": 24.1184, "lon": 121.3346}, {"name": "太魯閣大山 3267m", "lat": 24.0791, "lon": 121.421}, {"name": "立霧主山 3060m", "lat": 24.1249, "lon": 121.4457}, {"name": "帕托魯山 3093m", "lat": 24.0995, "lon": 121.4666}];
+
+const TILES = {
+  rudy:  { url:'https://rs.happyman.idv.tw/map/moi_osm/{z}/{x}/{y}.png', attr:'魯地圖 MOI.OSM © 魯地圖 contributors' },
+  osm:   { url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attr:'© OpenStreetMap contributors' },
+  nlsc:  { url:'https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}', attr:'© 國土測繪中心' },
+  photo: { url:'https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}', attr:'© 國土測繪中心 衛星影像' },
+};
+
+const DAY_BOUNDS = [
+  [[24.142,121.2846],[24.1206,121.3119]],
+  [[24.1062,121.3119],[24.1184,121.3731]],
+  [[24.0791,121.3731],[24.1063,121.4295]],
+  [[24.0995,121.4295],[24.1249,121.4797]],
+  [[24.1248,121.4597],[24.1767,121.5144]],
+];
+
+const campIcon = (col) => L.divIcon({
+  html:`<div style="width:12px;height:12px;border-radius:50%;background:${col};border:2px solid rgba(255,255,255,.8);box-shadow:0 0 6px ${col}80"></div>`,
+  iconSize:[12,12], iconAnchor:[6,6], className:''
+});
+const peakIcon = L.divIcon({
+  html:`<div style="width:8px;height:8px;background:#e2c87a;transform:rotate(45deg);border:1px solid rgba(255,255,255,.6)"></div>`,
+  iconSize:[8,8], iconAnchor:[4,4], className:''
+});
+
+function buildMap(id, tileKey, center, zoom, dayIdx) {
+  const map = L.map(id, {zoomControl: id==='mainmap', attributionControl:true}).setView(center, zoom);
+  const tl = TILES[tileKey];
+  const layer = L.tileLayer(tl.url, {maxZoom:17, attribution:tl.attr});
+  layer.addTo(map);
+
+  TRACK.forEach((day, i) => {
+    if (dayIdx !== undefined && i !== dayIdx) return;
+    L.polyline(day.pts, {color:day.c, weight: id==='mainmap'?4:3, opacity:.9}).addTo(map);
+  });
+
+  CAMPS.forEach(c => {
+    if (dayIdx !== undefined) {
+      const s = TRACK[dayIdx].pts[0], e = TRACK[dayIdx].pts[TRACK[dayIdx].pts.length-1];
+      const inBounds = Math.abs(c.lat-s[0])<0.08 && Math.abs(c.lon-s[1])<0.08 ||
+                       Math.abs(c.lat-e[0])<0.08 && Math.abs(c.lon-e[1])<0.08;
+      if (!inBounds) return;
+    }
+    L.marker([c.lat,c.lon], {icon:campIcon(c.col)})
+      .bindPopup(`<b>${c.name}</b><br>${c.day} · ${c.ele} m`)
+      .addTo(map);
+  });
+
+  if (id === 'mainmap') {
+    PEAKS.forEach(p => {
+      L.marker([p.lat,p.lon], {icon:peakIcon})
+        .bindPopup(`<b>${p.name}</b>`)
+        .addTo(map);
+    });
+  }
+
+  return map;
+}
+
+// 建主地圖（不用 buildMap，自己控 tileLayer）
+let mainMap = L.map('mainmap', {zoomControl:true, attributionControl:true}).setView([24.128, 121.400], 12);
+let activeTileLayer = L.tileLayer(TILES['nlsc'].url, {maxZoom:17, attribution:TILES['nlsc'].attr}).addTo(mainMap);
+
+// 畫軌跡
+TRACK.forEach(day => {
+  L.polyline(day.pts, {color:day.c, weight:4, opacity:.9}).addTo(mainMap);
+});
+// 營地
+CAMPS.forEach(c => {
+  L.marker([c.lat,c.lon], {icon:campIcon(c.col)})
+    .bindPopup('<b>'+c.name+'</b><br>'+c.day+' · '+c.ele+' m')
+    .addTo(mainMap);
+});
+// 百岳
+PEAKS.forEach(p => {
+  L.marker([p.lat,p.lon], {icon:peakIcon})
+    .bindPopup('<b>'+p.name+'</b>')
+    .addTo(mainMap);
+});
+
+function setTile(key, btn) {
+  document.querySelectorAll('.tile-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  mainMap.removeLayer(activeTileLayer);
+  const tl = TILES[key];
+  activeTileLayer = L.tileLayer(tl.url, {maxZoom:17, attribution:tl.attr});
+  activeTileLayer.addTo(mainMap);
+  activeTileLayer.bringToBack();
+}
+
+const miniCenters = [
+  [24.131, 121.298, 13],
+  [24.113, 121.335, 13],
+  [24.093, 121.400, 12],
+  [24.112, 121.447, 12],
+  [24.155, 121.497, 12],
+];
+miniCenters.forEach((c, i) => {
+  buildMap('map'+i, 'nlsc', [c[0],c[1]], c[2], i);
+});
+</script>
+</body>
+</html>
